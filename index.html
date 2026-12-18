@@ -124,7 +124,7 @@
       </button>
       <button onclick="openModal('code')" class="btn-game bg-fuchsia-500/20 border-2 border-fuchsia-400 rounded-xl p-2 text-left">
         <div class="text-[11px] text-fuchsia-300 font-bold">코드</div>
-        <div class="text-sm sm:text-base font-black text-fuchsia-200">입력</div>
+        <div id="hudCode" class="text-sm sm:text-base font-black text-fuchsia-200">입력</div>
       </button>
       <button onclick="handleLogout()" class="btn-game bg-rose-500/20 border-2 border-rose-400 rounded-xl p-2 text-left">
         <div class="text-[11px] text-rose-300 font-bold">로그아웃</div>
@@ -242,8 +242,8 @@
       </div>
 
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        <button onclick="battleAttack('normal')" class="btn-game py-3 rounded-xl bg-amber-500 text-slate-950 font-black">기본 공격</button>
-        <button onclick="battleAttack('skill')" id="skillAttackBtn" class="btn-game py-3 rounded-xl bg-sky-500 text-slate-950 font-black">강력 스킬</button>
+        <button id="normalAttackBtn" onclick="battleAttack('normal')" class="btn-game py-3 rounded-xl bg-amber-500 text-slate-950 font-black">기본 공격</button>
+        <button id="skillAttackBtn" onclick="battleAttack('skill')" class="btn-game py-3 rounded-xl bg-sky-500 text-slate-950 font-black">강력 스킬</button>
         <button onclick="openSwitchPetModal()" class="btn-game py-3 rounded-xl bg-emerald-500 text-slate-950 font-black">펫 교체</button>
         <button onclick="openCaptureBallModal()" id="captureBtn" class="btn-game py-3 rounded-xl bg-fuchsia-500 text-white font-black">포획하기</button>
       </div>
@@ -453,6 +453,7 @@
       pvp: {
         peer: null,
         conn: null,
+        connectTimer: null,
         role: null,
         roomCode: '',
         status: '대기 중',
@@ -594,6 +595,7 @@
       document.getElementById('hudBoss').textContent = u.bossDefeatedCount > 0 ? `격파 ${u.bossDefeatedCount}` : '도전';
       document.getElementById('hudSound').textContent = (u.sound.bgm || u.sound.sfx) ? 'ON' : 'OFF';
       document.getElementById('hudMode').textContent = u.mobileMode ? '모바일' : 'PC';
+      document.getElementById('hudCode').textContent = u.redeemedCodes.length ? `${u.redeemedCodes.length}회 사용` : '입력';
       document.getElementById('hudUser').textContent = u.nick;
       document.getElementById('mobileControls').classList.toggle('hidden', !u.mobileMode || state.view !== 'world');
       document.getElementById('mapWins').textContent = `승리: ${u.wins} (Lv+${Math.floor(u.wins / 10)})`;
@@ -1123,7 +1125,6 @@
       return base;
     }
 
-    // 전설 30레벨 기준 스탯의 2.5배 * 3배 = 7.5배
     function getBossPetData() {
       const legend = PET_CATALOG.find(p => p.rarity === '전설') || { baseAtk: 60, baseHp: 200 };
       const legendLv30Atk = legend.baseAtk + 30 * 5;
@@ -1355,6 +1356,7 @@
       document.getElementById('captureBtn').classList.remove('hidden');
       document.getElementById('battleHeader').textContent = `야생 조우 · ${rarity} ${base.name}`;
       document.getElementById('battleLogText').textContent = `초록색 잔디에서 야생 ${base.name}(${rarity})이(가) 나타났다!`;
+      setBattleButtonsLocked(false);
       renderBattleSprites();
     }
 
@@ -1393,6 +1395,7 @@
       document.getElementById('captureBtn').classList.add('hidden');
       document.getElementById('battleHeader').textContent = isBoss ? `${getArenaBossLabel(cls)} 대결` : `⚔️ ${cls}반 병사 대결`;
       document.getElementById('battleLogText').textContent = '나에게 말을 건 사람. 끝내주지!';
+      setBattleButtonsLocked(false);
       renderBattleSprites();
     }
 
@@ -1414,7 +1417,15 @@
       document.getElementById('captureBtn').classList.add('hidden');
       document.getElementById('battleHeader').textContent = '👹 보스전 · 전용펫 보스';
       document.getElementById('battleLogText').textContent = '초강화 보스전 전용펫 [보스] 등장!';
+      setBattleButtonsLocked(false);
       renderBattleSprites();
+    }
+
+    function setBattleButtonsLocked(disabled) {
+      const atkBtn = document.getElementById('normalAttackBtn');
+      const skillBtn = document.getElementById('skillAttackBtn');
+      if (atkBtn) { atkBtn.disabled = disabled; atkBtn.classList.toggle('opacity-45', disabled); }
+      if (skillBtn) { skillBtn.disabled = disabled; skillBtn.classList.toggle('opacity-45', disabled); }
     }
 
     function getBallInfo(kind) {
@@ -1487,15 +1498,17 @@
     }
 
     function openSwitchPetModal() {
-      openModal('switch', '펫 교체', state.user.party.map((p, i) => `
-        <button onclick="switchBattlePet(${i})" class="w-full p-3 rounded-xl bg-slate-800 flex justify-between items-center">
+      const party = state.battle && state.battle.mode === 'pvp' ? state.battle.myPvpParty : state.user.party;
+      openModal('switch', '펫 교체', party.map((p, i) => `
+        <button onclick="switchBattlePet(${i})" ${p.hp <= 0 ? 'disabled' : ''} class="w-full p-3 rounded-xl bg-slate-800 flex justify-between items-center ${p.hp <= 0 ? 'opacity-40' : 'hover:border-emerald-400 border border-slate-700'}">
           <span class="font-bold">${p.name} (Lv.${p.level})</span>
           <span class="text-xs text-emerald-300">HP ${p.hp}/${p.maxHp}</span>
         </button>
       `).join(''));
     }
     function switchBattlePet(i) {
-      if (state.user.party[i].hp <= 0) { showToast('기절한 펫입니다.'); return; }
+      const party = state.battle && state.battle.mode === 'pvp' ? state.battle.myPvpParty : state.user.party;
+      if (!party[i] || party[i].hp <= 0) { showToast('기절한 펫입니다.'); return; }
       state.battle.playerIdx = i; closeModal();
       if (state.battle.mode === 'pvp') { sendPvpSwitch(i); return; }
       renderBattleSprites();
@@ -1505,18 +1518,20 @@
     function sanitizePvpParty(party) {
       const list = (party || []).slice(0, 6).map(p => ({
         name: p.name, rarity: p.rarity, type: p.type, level: p.level, mega: Boolean(p.mega),
-        atk: p.atk, hp: Math.max(1, p.hp || p.maxHp || 60), maxHp: Math.max(1, p.maxHp || 60),
+        atk: p.atk, hp: Math.max(1, p.maxHp || p.hp || 60), maxHp: Math.max(1, p.maxHp || 60),
         color: p.color || RARITY_COLOR[p.rarity] || '#38bdf8'
       }));
       return list.length ? list : [{ name: '리프링', rarity: '기본', type: '풀', level: 1, mega: false, atk: 18, hp: 65, maxHp: 65, color: '#94a3b8' }];
     }
 
     function cleanupPvpConnection(keepRoomCode = true) {
+      if (state.pvp.connectTimer) { clearTimeout(state.pvp.connectTimer); state.pvp.connectTimer = null; }
       try { if (state.pvp.conn) state.pvp.conn.close(); } catch {}
       try { if (state.pvp.peer) state.pvp.peer.destroy(); } catch {}
       state.pvp.conn = null; state.pvp.peer = null; state.pvp.role = null;
       if (!keepRoomCode) state.pvp.roomCode = '';
-      state.pvp.status = '연결 종료'; state.pvp.myTurn = false; state.pvp.locked = false;
+      state.pvp.status = '대기 중'; state.pvp.myTurn = false; state.pvp.locked = false;
+      setBattleButtonsLocked(false);
     }
 
     function setPvpStatusUI(text, tone = 'text-sky-300') {
@@ -1525,24 +1540,50 @@
       if (el) { el.className = `text-xs font-black ${tone}`; el.textContent = text; }
     }
 
+    function generateRoomCode() {
+      return String(Math.floor(100000 + Math.random() * 900000));
+    }
+
+    function copyPvpRoomCode() {
+      const input = document.getElementById('pvpHostCode');
+      const code = (input ? input.value : state.pvp.roomCode || '').trim();
+      if (!code) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(() => showToast(`방 번호 ${code} 복사됨!`)).catch(() => showToast(`방 번호: ${code}`));
+      } else {
+        showToast(`방 번호: ${code}`);
+      }
+    }
+
     function initPeerWithRoom(roomCode, role) {
       cleanupPvpConnection(true);
       if (typeof Peer === 'undefined') {
-        setPvpStatusUI('P2P 미지원 · 아래 로컬 연습 대전을 이용하세요.', 'text-amber-300');
+        setPvpStatusUI('P2P 미지원 · 로컬 연습 대전을 이용하세요.', 'text-amber-300');
         return;
       }
       const cleanCode = String(roomCode || '').replace(/\D/g, '').slice(0, 6);
       if (cleanCode.length < 4) { showToast('방 번호는 4~6자리 숫자여야 합니다.'); return; }
       state.pvp.role = role; state.pvp.roomCode = cleanCode;
-      setPvpStatusUI(role === 'host' ? `연결 대기중 (방 ${cleanCode})` : `방 ${cleanCode}에 접속 중...`, 'text-amber-300');
+      setPvpStatusUI(role === 'host' ? `방 생성 중... (${cleanCode})` : `방 ${cleanCode}에 접속 중...`, 'text-amber-300');
 
       const hostPeerId = `petrpg-room-${cleanCode}`;
       const peer = role === 'host' ? new Peer(hostPeerId) : new Peer();
       state.pvp.peer = peer;
 
+      if (role === 'guest') {
+        state.pvp.connectTimer = setTimeout(() => {
+          if (!state.pvp.conn || !state.pvp.conn.open) {
+            setPvpStatusUI('연결 시간 초과 · 방 번호와 친구의 대기 상태를 확인하세요.', 'text-rose-400');
+          }
+        }, 12000);
+      }
+
       peer.on('open', () => {
-        if (role === 'host') setPvpStatusUI(`연결 대기중 · 방번호 ${cleanCode}`, 'text-amber-300');
-        else bindPvpConnection(peer.connect(hostPeerId, { reliable: true }));
+        if (role === 'host') {
+          setPvpStatusUI(`친구 대기 중 · 방번호 ${cleanCode}`, 'text-emerald-300');
+        } else {
+          bindPvpConnection(peer.connect(hostPeerId, { reliable: true }));
+        }
       });
       peer.on('connection', (conn) => {
         if (role !== 'host') return;
@@ -1550,9 +1591,10 @@
         bindPvpConnection(conn);
       });
       peer.on('error', (err) => {
+        if (state.pvp.connectTimer) { clearTimeout(state.pvp.connectTimer); state.pvp.connectTimer = null; }
         const msg = err && err.type === 'unavailable-id'
-          ? '이미 사용 중인 방 번호입니다.'
-          : '상대 연결 실패 (AI 자동 매칭 안 함 · 로컬 연습전 가능)';
+          ? '이미 사용 중인 방 번호입니다. 새 방 번호로 다시 만드세요.'
+          : '상대 연결 실패 · 방 번호를 확인하거나 다시 시도하세요.';
         setPvpStatusUI(msg, 'text-rose-400');
       });
     }
@@ -1560,6 +1602,7 @@
     function bindPvpConnection(conn) {
       state.pvp.conn = conn;
       conn.on('open', () => {
+        if (state.pvp.connectTimer) { clearTimeout(state.pvp.connectTimer); state.pvp.connectTimer = null; }
         setPvpStatusUI('연결됨 · 파티 동기화 중...', 'text-emerald-300');
         conn.send({ type: 'hello', nick: state.user.nick, party: sanitizePvpParty(state.user.party) });
       });
@@ -1617,10 +1660,7 @@
     function updatePvpTurnUI(logMsg) {
       if (logMsg) document.getElementById('battleLogText').textContent = logMsg;
       const disabled = !state.pvp.myTurn || state.pvp.locked || !state.pvp.conn || !state.pvp.conn.open;
-      const atkBtn = document.querySelector('#battleView button[onclick*="normal"]');
-      const skillBtn = document.getElementById('skillAttackBtn');
-      if (atkBtn) atkBtn.disabled = disabled;
-      if (skillBtn) skillBtn.disabled = disabled;
+      setBattleButtonsLocked(disabled);
     }
 
     function sendPvpAttack(mode) {
@@ -1706,6 +1746,7 @@
       if (wasPvp && state.pvp.conn && state.pvp.conn.open) { try { state.pvp.conn.send({ type: 'forfeit' }); } catch {} }
       if (wasPvp) cleanupPvpConnection(false);
       state.battle = null; state.view = 'world';
+      setBattleButtonsLocked(false);
       document.getElementById('battleView').classList.add('hidden');
       document.getElementById('worldView').classList.remove('hidden');
       syncHud(); drawMap();
@@ -2074,7 +2115,7 @@
       const usedCodes = Array.isArray(state.user?.redeemedCodes) ? state.user.redeemedCodes : [];
       const usedHtml = usedCodes.length
         ? `<div class="text-xs text-slate-400">사용한 코드: <span class="text-slate-200 font-bold">${usedCodes.join(', ')}</span></div>`
-        : `<div class="text-xs text-slate-500">아직 사용한 코드가 없습니다.</div>`;
+        : `<div class="text-xs text-slate-500">아직 사용한 코드가 없습니다. (계정당 1회 제한)</div>`;
       document.getElementById('modalTitle').textContent = '🎟️ 코드 입력';
       document.getElementById('modalBody').innerHTML = `
         <input id="codeInput" onkeydown="if(event.key==='Enter') redeemCode()" class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700" placeholder="예: 보스전" />
@@ -2089,7 +2130,11 @@
         '최규호바보', '최규동', '흥칫뿡', 'HACKERPLAYER',
         '제작자의아이템', '마스터볼', '보스전', '생일선물'
       ]);
-      const code = document.getElementById('codeInput').value.trim(), u = state.user, msgEl = document.getElementById('codeMsg');
+      const inputEl = document.getElementById('codeInput');
+      const code = (inputEl ? inputEl.value : '').trim();
+      const u = state.user;
+      const msgEl = document.getElementById('codeMsg');
+      if (!u || !msgEl) return;
       if (!code) { msgEl.textContent = '코드를 입력하세요.'; return; }
       if (!Array.isArray(u.redeemedCodes)) u.redeemedCodes = [];
       if (u.redeemedCodes.includes(code)) {
@@ -2101,33 +2146,34 @@
         return;
       }
 
-      if (code === '최규호바보') { u.coins += 150; msgEl.textContent = '코인 150개 지급!'; }
-      else if (code === '최규동') { u.coins += 200; msgEl.textContent = '코인 200개 지급!'; }
+      let resultMsg = '';
+      if (code === '최규호바보') { u.coins += 150; resultMsg = '코인 150개 지급!'; }
+      else if (code === '최규동') { u.coins += 200; resultMsg = '코인 200개 지급!'; }
       else if (code === '흥칫뿡') {
         u.coins += 10000;
         u.unlockedSkins = SKINS.map(s => s.id);
         u.unlockedTrails = TRAILS.map(t => t.id);
-        msgEl.textContent = '코인 10000개 + 모든 스킨/트레일 해금!';
+        resultMsg = '코인 10000개 + 모든 스킨/트레일 해금!';
       } else if (code === 'HACKERPLAYER') {
         PET_CATALOG.filter(p => p.rarity !== '전설').forEach(p => {
           if (!u.party.some(x => x.name === p.name)) {
             u.party.push({ uid: 'c_' + p.id, name: p.name, rarity: p.rarity, type: p.type, level: 1, mega: false, atk: p.baseAtk, hp: p.baseHp, maxHp: p.baseHp, color: p.color });
           }
         });
-        msgEl.textContent = '전설 제외 모든 펫 해금!';
+        resultMsg = '전설 제외 모든 펫 해금!';
       } else if (code === '제작자의아이템') {
         PET_CATALOG.filter(p => p.rarity === '전설').forEach(p => {
           if (!u.party.some(x => x.name === p.name)) {
             u.party.push({ uid: 'l_' + p.id, name: p.name, rarity: p.rarity, type: p.type, level: 1, mega: false, atk: p.baseAtk, hp: p.baseHp, maxHp: p.baseHp, color: p.color });
           }
         });
-        msgEl.textContent = '전설 펫 모두 해금!';
+        resultMsg = '전설 펫 모두 해금!';
       } else if (code === '마스터볼') {
         u.balls.master = (u.balls.master || 0) + 1;
-        msgEl.textContent = '마스터볼 1개 지급!';
+        resultMsg = '마스터볼 1개 지급!';
       } else if (code === '보스전') {
         u.bossUnlocked = true;
-        msgEl.textContent = '보스전 해금! 상단에 보스전 상자가 추가되었습니다.';
+        resultMsg = '보스전 해금! 상단에 보스전 상자가 추가되었습니다.';
       } else if (code === '생일선물') {
         PET_CATALOG.forEach(p => {
           if (!u.party.some(x => x.name === p.name)) {
@@ -2152,99 +2198,49 @@
           }
           p.hp = p.maxHp;
         });
-        msgEl.textContent = '생일선물 지급 완료! 전 펫·스킨·트레일, 볼 각 +100개, 전 펫 메가진화 & Lv.100 달성!';
+        resultMsg = '생일선물 지급 완료! 전 펫·스킨·트레일, 볼 각 +100개, 전 펫 메가진화 & Lv.100 달성!';
       }
 
       u.redeemedCodes.push(code);
       saveUser(); syncHud(); renderCodeModal();
-      document.getElementById('codeMsg').textContent = msgEl.textContent;
-    }
-
-    function redeemCode() {
-      const code = document.getElementById('codeInput').value.trim(), u = state.user, msgEl = document.getElementById('codeMsg');
-      if (code === '최규호바보') { u.coins += 150; msgEl.textContent = '코인 150개 지급!'; }
-      else if (code === '최규동') { u.coins += 200; msgEl.textContent = '코인 200개 지급!'; }
-      else if (code === '흥칫뿡') {
-        u.coins += 10000;
-        u.unlockedSkins = SKINS.map(s => s.id);
-        u.unlockedTrails = TRAILS.map(t => t.id);
-        msgEl.textContent = '코인 10000개 + 모든 스킨/트레일 해금!';
-      } else if (code === 'HACKERPLAYER') {
-        PET_CATALOG.filter(p => p.rarity !== '전설').forEach(p => {
-          if (!u.party.some(x => x.name === p.name)) {
-            u.party.push({ uid: 'c_' + p.id, name: p.name, rarity: p.rarity, type: p.type, level: 1, mega: false, atk: p.baseAtk, hp: p.baseHp, maxHp: p.baseHp, color: p.color });
-          }
-        });
-        msgEl.textContent = '전설 제외 모든 펫 해금!';
-      } else if (code === '제작자의아이템') {
-        PET_CATALOG.filter(p => p.rarity === '전설').forEach(p => {
-          if (!u.party.some(x => x.name === p.name)) {
-            u.party.push({ uid: 'l_' + p.id, name: p.name, rarity: p.rarity, type: p.type, level: 1, mega: false, atk: p.baseAtk, hp: p.baseHp, maxHp: p.baseHp, color: p.color });
-          }
-        });
-        msgEl.textContent = '전설 펫 모두 해금!';
-      } else if (code === '마스터볼') {
-        u.balls.master = (u.balls.master || 0) + 1;
-        msgEl.textContent = '마스터볼 1개 지급!';
-      } else if (code === '보스전') {
-        u.bossUnlocked = true;
-        msgEl.textContent = '보스전 해금! 상단에 보스전 상자가 추가되었습니다.';
-      } else if (code === '생일선물') {
-        PET_CATALOG.forEach(p => {
-          if (!u.party.some(x => x.name === p.name)) {
-            u.party.push({ uid: 'b_' + p.id, catalogId: p.id, name: p.name, rarity: p.rarity, type: p.type, level: 1, mega: false, atk: p.baseAtk, hp: p.baseHp, maxHp: p.baseHp, color: p.color });
-          }
-        });
-        u.unlockedSkins = SKINS.map(s => s.id);
-        u.unlockedTrails = TRAILS.map(t => t.id);
-        u.balls.normal = (u.balls.normal || 0) + 100;
-        u.balls.hero = (u.balls.hero || 0) + 100;
-        u.balls.pro = (u.balls.pro || 0) + 100;
-        u.balls.master = (u.balls.master || 0) + 100;
-        u.party.forEach(p => {
-          const lvDelta = Math.max(0, MAX_PET_LEVEL - (Number(p.level) || 1));
-          p.level = MAX_PET_LEVEL;
-          p.atk = (Number(p.atk) || 20) + lvDelta * 5;
-          p.maxHp = (Number(p.maxHp) || 70) + lvDelta * 15;
-          if (!p.mega) {
-            p.mega = true;
-            p.atk = Math.round(p.atk * 1.4);
-            p.maxHp = Math.round(p.maxHp * 1.4);
-          }
-          p.hp = p.maxHp;
-        });
-        msgEl.textContent = '생일선물 지급 완료! 전 펫·스킨·트레일, 볼 각 +100개, 전 펫 메가진화 & Lv.100 달성!';
-      } else {
-        msgEl.textContent = '코드 없음';
-      }
-      saveUser(); syncHud();
+      const nextMsgEl = document.getElementById('codeMsg');
+      if (nextMsgEl) nextMsgEl.textContent = resultMsg;
+      playSfx('buy');
     }
 
     function renderPvpModal() {
-      const code = state.pvp.roomCode || String(Math.floor(1000 + Math.random() * 900000));
-      document.getElementById('modalTitle').textContent = '⚔️ 1대1 모드 (WebRTC P2P)';
+      const code = state.pvp.roomCode || generateRoomCode();
+      const hasActivePeer = Boolean(state.pvp.peer);
+      document.getElementById('modalTitle').textContent = '⚔️ 1대1 친구 대전 (방 만들기 · 입장)';
       document.getElementById('modalBody').innerHTML = `
         <div class="pixel-hud-card p-3 flex items-center justify-between gap-2">
           <span class="text-xs text-slate-300 font-bold">매칭 상태</span>
           <span id="pvpStatusText" class="text-xs font-black text-sky-300">${state.pvp.status}</span>
         </div>
         <div class="p-4 rounded-xl bg-slate-800 space-y-2">
-          <div class="text-xs text-slate-400">방 만들기 (친구에게 공유할 4~6자리 번호)</div>
-          <div class="flex gap-2">
-            <input id="pvpHostCode" value="${code}" maxlength="6" class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xl font-black text-sky-400 tracking-widest" />
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs text-slate-300 font-bold">1. 방 만들기 (친구에게 공유할 4~6자리 번호)</span>
+            <button onclick="document.getElementById('pvpHostCode').value = generateRoomCode()" class="text-xs text-sky-300 font-bold underline">새 번호</button>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <input id="pvpHostCode" value="${code}" maxlength="6" class="flex-1 min-w-[140px] px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xl font-black text-sky-400 tracking-widest" />
+            <button onclick="copyPvpRoomCode()" class="btn-game px-3 py-2 rounded-xl bg-slate-700 text-white font-bold text-xs">복사</button>
             <button onclick="initPeerWithRoom(document.getElementById('pvpHostCode').value, 'host')" class="btn-game px-4 py-2 rounded-xl bg-sky-500 text-slate-950 font-black text-sm">방 생성 & 대기</button>
           </div>
         </div>
         <div class="p-4 rounded-xl bg-slate-800 space-y-2">
-          <div class="text-xs text-slate-400">방 참여하기</div>
+          <div class="text-xs text-slate-300 font-bold">2. 친구 방 들어가기</div>
           <div class="flex gap-2">
             <input id="pvpJoinCode" maxlength="6" class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-lg font-black tracking-widest" placeholder="4~6자리 방 번호 입력" />
-            <button onclick="joinPvpRoom()" class="btn-game px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-black text-sm">P2P 접속</button>
+            <button onclick="joinPvpRoom()" class="btn-game px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-black text-sm">방 입장</button>
           </div>
         </div>
-        <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-700 flex items-center justify-between gap-2">
-          <span class="text-xs text-slate-400">P2P 미지원 또는 혼자 테스트할 때</span>
-          <button onclick="closeModal(); startTrainerBattle(false);" class="btn-game px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs">로컬 연습 대전</button>
+        <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-900/80 border border-slate-700">
+          <span class="text-xs text-slate-400">내 파티(${state.user.party.length}마리)로 대결 · 혼자 연습할 땐 로컬 대전</span>
+          <div class="flex gap-2">
+            ${hasActivePeer ? `<button onclick="cleanupPvpConnection(false); renderPvpModal();" class="btn-game px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold text-xs">대기 취소</button>` : ''}
+            <button onclick="closeModal(); startTrainerBattle(false);" class="btn-game px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs">로컬 연습 대전</button>
+          </div>
         </div>
       `;
     }
