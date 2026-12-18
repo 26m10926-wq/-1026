@@ -329,6 +329,27 @@
       color: '#facc15'
     }]);
 
+    const CLASS_THEMES = {
+      1: { name: '새싹', grassA: '#86efac', grassB: '#a7f3d0', wildA: '#16a34a', wildB: '#15803d', road: '#e7e5e4', roof: '#b91c1c', accent: '#4ade80' },
+      2: { name: '물결', grassA: '#7dd3fc', grassB: '#bae6fd', wildA: '#0284c7', wildB: '#0369a1', road: '#e2e8f0', roof: '#0369a1', accent: '#38bdf8' },
+      3: { name: '노을', grassA: '#fed7aa', grassB: '#fde68a', wildA: '#ea580c', wildB: '#c2410c', road: '#f5f5f4', roof: '#c2410c', accent: '#fb923c' },
+      4: { name: '석회', grassA: '#d6d3d1', grassB: '#e7e5e4', wildA: '#57534e', wildB: '#44403c', road: '#a8a29e', roof: '#44403c', accent: '#d6d3d1' },
+      5: { name: '보라빛', grassA: '#ddd6fe', grassB: '#ede9fe', wildA: '#7e22ce', wildB: '#6b21a8', road: '#e2e8f0', roof: '#6b21a8', accent: '#c084fc' },
+      6: { name: '황금빛', grassA: '#fef08a', grassB: '#fef9c3', wildA: '#ca8a04', wildB: '#a16207', road: '#f5f5f4', roof: '#a16207', accent: '#facc15' },
+      7: { name: '번개', grassA: '#fde047', grassB: '#fef08a', wildA: '#eab308', wildB: '#ca8a04', road: '#cbd5e1', roof: '#1d4ed8', accent: '#38bdf8' },
+      8: { name: '설원', grassA: '#cffafe', grassB: '#e0f2fe', wildA: '#0891b2', wildB: '#0e7490', road: '#f1f5f9', roof: '#0e7490', accent: '#67e8f9' },
+      9: { name: '벚꽃', grassA: '#fbcfe8', grassB: '#fce7f3', wildA: '#db2777', wildB: '#be185d', road: '#f5f5f4', roof: '#be185d', accent: '#f472b6' },
+      10: { name: '화산', grassA: '#fca5a5', grassB: '#fecaca', wildA: '#dc2626', wildB: '#991b1b', road: '#57534e', roof: '#7f1d1d', accent: '#f87171' },
+      11: { name: '비취', grassA: '#99f6e4', grassB: '#ccfbf1', wildA: '#0d9488', wildB: '#0f766e', road: '#e2e8f0', roof: '#0f766e', accent: '#2dd4bf' },
+      12: { name: '은하', grassA: '#c7d2fe', grassB: '#e0e7ff', wildA: '#4f46e5', wildB: '#3730a3', road: '#cbd5e1', roof: '#312e81', accent: '#818cf8' },
+      13: { name: '왕국', grassA: '#fde68a', grassB: '#fef08a', wildA: '#b45309', wildB: '#78350f', road: '#fef3c7', roof: '#92400e', accent: '#facc15' }
+    };
+
+    function getClassTheme(classLevel) {
+      const lv = Math.max(1, Math.min(13, Number(classLevel) || 1));
+      return CLASS_THEMES[lv] || CLASS_THEMES[1];
+    }
+
     const TRAILS = Array.from({ length: 10 }, (_, i) => ({
       id: 'trail_' + (i + 1),
       name: `트레일 #${i + 1}`,
@@ -756,7 +777,7 @@
       state.trails = [];
       const titles = {
         my_house: `내 집 (${state.user.classLevel}반)`,
-        village: `${state.user.classLevel}반 마을`,
+        village: `${state.user.classLevel}반 마을 · ${getClassTheme(state.user.classLevel).name}`,
         arena: `${state.user.classLevel}반 트레이너 결투장`
       };
       document.getElementById('mapTitle').textContent = titles[key] || key;
@@ -995,22 +1016,23 @@
       const ctx = canvas.getContext('2d');
       const cw = canvas.width / COLS;
       const ch = canvas.height / ROWS;
+      const theme = getClassTheme(state.user.classLevel);
 
       for (let y = 0; y < ROWS; y++) {
         for (let x = 0; x < COLS; x++) {
-          let fill = '#86efac';
+          let fill = theme.grassA;
           let tuft = 'light';
           if (state.mapKey === 'my_house') {
             fill = (x + y) % 2 === 0 ? '#fde68a' : '#fcd34d';
             tuft = null;
           } else if (state.mapKey === 'village') {
             if (isBuildingBlockedTile('village', x, y)) { fill = '#fef3c7'; tuft = null; }
-            else if (y === 0 || y === ROWS - 1) { fill = '#15803d'; tuft = 'dark'; }
-            else if (isWildGrassTile('village', x, y)) { fill = (x + y) % 2 === 0 ? '#16a34a' : '#15803d'; tuft = 'dark'; }
-            else if (y === 7 || y === 8 || x === 10) { fill = '#e7e5e4'; tuft = null; }
-            else { fill = (x + y) % 2 === 0 ? '#86efac' : '#a7f3d0'; tuft = 'light'; }
+            else if (y === 0 || y === ROWS - 1) { fill = theme.wildB; tuft = 'dark'; }
+            else if (isWildGrassTile('village', x, y)) { fill = (x + y) % 2 === 0 ? theme.wildA : theme.wildB; tuft = 'dark'; }
+            else if (y === 7 || y === 8 || x === 10) { fill = theme.road; tuft = null; }
+            else { fill = (x + y) % 2 === 0 ? theme.grassA : theme.grassB; tuft = 'light'; }
           } else if (state.mapKey === 'arena') {
-            fill = (x + y) % 2 === 0 ? '#16a34a' : '#15803d';
+            fill = (x + y) % 2 === 0 ? theme.wildA : theme.wildB;
             tuft = 'dark';
           }
           ctx.fillStyle = fill;
@@ -1026,10 +1048,10 @@
         ctx.fillText('방 문', 8.5 * cw, 11.65 * ch);
       } else if (state.mapKey === 'village') {
         ctx.fillStyle = 'rgba(15,23,42,0.82)';
-        ctx.fillRect(8, 8, 220, 24);
+        ctx.fillRect(8, 8, 250, 24);
         ctx.fillRect(cw * 14 + 4, ch * 7 + 4, 235, 24);
         ctx.fillStyle = '#dcfce7'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'left';
-        ctx.fillText('구역A: 연두잔디 · 마을광장', 14, 24);
+        ctx.fillText(`${state.user.classLevel}반 마을 (${theme.name}) · 광장`, 14, 24);
         ctx.fillStyle = '#bbf7d0';
         ctx.fillText('구역B: 초록잔디 (10초 조우)', cw * 14 + 10, ch * 7 + 20);
         // 집 4채
@@ -1039,10 +1061,10 @@
           const bx = hx * cw, by = hy * ch;
           ctx.fillStyle = '#fef3c7'; ctx.fillRect(bx, by + bh * 0.35, bw, bh * 0.65);
           ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2; ctx.strokeRect(bx, by + bh * 0.35, bw, bh * 0.65);
-          ctx.fillStyle = '#dc2626';
+          ctx.fillStyle = theme.roof;
           ctx.beginPath(); ctx.moveTo(bx - 4, by + bh * 0.38); ctx.lineTo(bx + bw * 0.5, by); ctx.lineTo(bx + bw + 4, by + bh * 0.38); ctx.fill();
           ctx.fillStyle = '#0f172a'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
-          ctx.fillText(`마을집 ${idx + 1}`, bx + bw * 0.5, by + bh * 0.62);
+          ctx.fillText(`${state.user.classLevel}반집 ${idx + 1}`, bx + bw * 0.5, by + bh * 0.62);
         });
 
         // 대형 결투장 건물 (5x3 타일)
@@ -1052,7 +1074,7 @@
         ctx.strokeStyle = '#0f172a';
         ctx.lineWidth = 3;
         ctx.strokeRect(ax, ay + ah * 0.25, aw, ah * 0.75);
-        ctx.fillStyle = '#b91c1c';
+        ctx.fillStyle = theme.roof;
         ctx.beginPath();
         ctx.moveTo(ax - 8, ay + ah * 0.3);
         ctx.lineTo(ax + aw * 0.5, ay);
@@ -1063,7 +1085,7 @@
         ctx.fillStyle = '#ffffff';
         ctx.font = 'bold 16px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('⚔️ 결투장', ax + aw * 0.5, ay + ah * 0.55);
+        ctx.fillText(`⚔️ ${state.user.classLevel}반 결투장`, ax + aw * 0.5, ay + ah * 0.55);
 
         // 대형 거래점 건물 (x 11..15, y 4..6)
         const tx = 11 * cw, ty = 4 * ch, tw = cw * 5, th = ch * 3;
@@ -1229,10 +1251,11 @@
 
     // ==================== 배틀 ====================
     function getClassRarity(classLv, isBoss) {
-      if (classLv === 13 && isBoss) return '전설';
-      if (classLv <= 3) return '기본';
-      if (classLv <= 6) return '희귀';
-      if (classLv <= 9) return '신화';
+      const lv = Math.max(1, Math.min(13, Number(classLv) || 1));
+      if (lv === 13 && isBoss) return '전설';
+      if (lv <= 3) return '기본';
+      if (lv <= 6) return '희귀';
+      if (lv <= 9) return '신화';
       return '플레티넘';
     }
 
@@ -1504,6 +1527,20 @@
           if (b.isBoss && state.user.classLevel < 13) {
             state.user.classLevel += 1;
             state.defeatedSoldiers = {};
+            saveUser();
+            syncHud();
+            showToast(`반장 격파! ${state.user.classLevel}반 마을(${getClassTheme(state.user.classLevel).name})이 개방되었습니다!`);
+            setBattleLog(`${log} · 승리! +${reward} 코인 · ${state.user.classLevel}반 마을로 이동!`);
+            renderBattleSprites();
+            setTimeout(() => {
+              state.battle = null;
+              state.view = 'world';
+              document.getElementById('battleView').classList.add('hidden');
+              document.getElementById('worldView').classList.remove('hidden');
+              loadMap('village', 3, 7);
+              syncHud();
+            }, 1100);
+            return;
           }
           pPet.hp = pPet.maxHp;
           saveUser();
@@ -1545,17 +1582,19 @@
       stopWildEncounterTimer();
       const rarity = getClassRarity(state.user.classLevel, isBoss);
       const pool = PET_CATALOG.filter(p => p.rarity === rarity);
-      const lvBonus = Math.floor(state.user.wins / 10) + (isBoss ? 3 : 0);
+      const winBonusLv = Math.floor(state.user.wins / 10);
+      const bossLvBonus = isBoss ? 4 : 0;
       const enemies = [0, 1].map(i => {
         const base = pool[(state.user.classLevel + i) % pool.length];
+        const lv = Math.max(1, state.user.classLevel + winBonusLv + bossLvBonus);
         return {
           name: base.name,
           rarity: base.rarity,
           type: base.type,
-          level: Math.max(1, state.user.classLevel + lvBonus),
-          atk: base.baseAtk + lvBonus * 5,
-          hp: base.baseHp + lvBonus * 18,
-          maxHp: base.baseHp + lvBonus * 18,
+          level: lv,
+          atk: base.baseAtk + lv * 5,
+          hp: base.baseHp + lv * 18,
+          maxHp: base.baseHp + lv * 18,
           color: base.color
         };
       });
