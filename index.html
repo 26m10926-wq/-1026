@@ -35,15 +35,15 @@
         <p class="text-xs text-slate-400">아이디/비밀번호 저장 또는 게스트로 바로 시작하세요</p>
       </div>
       <div class="grid grid-cols-2 gap-2 bg-slate-900 p-1 rounded-xl">
-        <button id="tabLogin" onclick="switchAuthTab('login')" class="py-2 rounded-lg text-sm font-bold bg-emerald-500 text-slate-950">로그인</button>
-        <button id="tabRegister" onclick="switchAuthTab('register')" class="py-2 rounded-lg text-sm font-bold text-slate-300">회원가입</button>
+        <button id="tabLogin" type="button" onclick="switchAuthTab('login')" class="py-2 rounded-lg text-sm font-bold bg-emerald-500 text-slate-950">로그인</button>
+        <button id="tabRegister" type="button" onclick="switchAuthTab('register')" class="py-2 rounded-lg text-sm font-bold text-slate-300">회원가입</button>
       </div>
       <div class="space-y-3">
-        <input id="authId" type="text" placeholder="아이디 (영문/숫자 3자 이상)" class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 text-sm focus:outline-none focus:border-emerald-400" />
-        <input id="authPw" type="password" placeholder="비밀번호 (4자 이상)" class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 text-sm focus:outline-none focus:border-emerald-400" />
+        <input id="authId" type="text" autocomplete="username" placeholder="아이디 (영문/숫자 3자 이상)" class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 text-sm focus:outline-none focus:border-emerald-400" />
+        <input id="authPw" type="password" autocomplete="current-password" placeholder="비밀번호 (4자 이상)" class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 text-sm focus:outline-none focus:border-emerald-400" />
         <input id="authNick" type="text" placeholder="트레이너 닉네임 (회원가입 시)" class="hidden w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 text-sm focus:outline-none focus:border-emerald-400" />
-        <button id="authSubmitBtn" onclick="submitAuth()" class="btn-game w-full py-3 rounded-xl bg-emerald-500 text-slate-950 font-black text-sm">로그인하기</button>
-        <button onclick="startGuest()" class="btn-game w-full py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 font-bold text-sm">게스트로 바로 시작</button>
+        <button id="authSubmitBtn" type="button" onclick="submitAuth()" class="btn-game w-full py-3 rounded-xl bg-emerald-500 text-slate-950 font-black text-sm">로그인하기</button>
+        <button id="guestStartBtn" type="button" onclick="startGuest()" class="btn-game w-full py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 font-bold text-sm">게스트로 바로 시작</button>
       </div>
       <p id="authMsg" class="text-xs text-rose-400 text-center min-h-[1rem]"></p>
     </div>
@@ -194,9 +194,69 @@
     const MAX_PET_LEVEL = 100;
     const PVP_ROOM_FEE = 500;
 
-    // 메모리 폴백 저장소 (localStorage 차단/오류 환경 대응)
+    // ==================== 메모리 폴백 안전 저장소 ====================
     const memoryStorage = { accounts: {}, session: '' };
 
+    function isLocalStorageUsable() {
+      try {
+        const testKey = '__pixel_pet_rpg_test__';
+        window.localStorage.setItem(testKey, '1');
+        window.localStorage.removeItem(testKey);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function safeGetAccounts() {
+      if (isLocalStorageUsable()) {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              memoryStorage.accounts = parsed;
+              return parsed;
+            }
+          }
+        } catch (err) {
+          console.warn('[Auth] localStorage 읽기 실패(메모리 폴백 사용):', err);
+        }
+      }
+      return memoryStorage.accounts || {};
+    }
+
+    function safeSaveAccounts(accounts) {
+      memoryStorage.accounts = accounts && typeof accounts === 'object' ? accounts : {};
+      if (!isLocalStorageUsable()) return;
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(memoryStorage.accounts));
+      } catch (err) {
+        console.warn('[Auth] localStorage 저장 실패(메모리 폴백 유지):', err);
+      }
+    }
+
+    function safeGetSession() {
+      if (isLocalStorageUsable()) {
+        try {
+          const val = (window.localStorage.getItem(SESSION_KEY) || '').trim().toLowerCase();
+          if (val) return val;
+        } catch {}
+      }
+      return (memoryStorage.session || '').trim().toLowerCase();
+    }
+
+    function safeSetSession(id) {
+      const cleanId = String(id || '').trim().toLowerCase();
+      memoryStorage.session = cleanId;
+      if (!isLocalStorageUsable()) return;
+      try {
+        if (cleanId) window.localStorage.setItem(SESSION_KEY, cleanId);
+        else window.localStorage.removeItem(SESSION_KEY);
+      } catch {}
+    }
+
+    // ==================== 데이터 카탈로그 ====================
     const PET_CATALOG = [
       { id: 'p001', name: '리프링', rarity: '기본', type: '풀', baseAtk: 18, baseHp: 66, color: '#22c55e' },
       { id: 'p002', name: '엠버독', rarity: '기본', type: '불', baseAtk: 20, baseHp: 62, color: '#ef4444' },
@@ -348,44 +408,7 @@
       }
     };
 
-    // ==================== 안전 저장소 & 코인 헬퍼 ====================
-    function safeGetAccounts() {
-      try {
-        const raw = window.localStorage.getItem(STORAGE_KEY);
-        const parsed = raw ? JSON.parse(raw) : null;
-        if (parsed && typeof parsed === 'object') {
-          memoryStorage.accounts = parsed;
-          return parsed;
-        }
-      } catch {}
-      return memoryStorage.accounts || {};
-    }
-
-    function safeSaveAccounts(accounts) {
-      memoryStorage.accounts = accounts && typeof accounts === 'object' ? accounts : {};
-      try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(memoryStorage.accounts));
-      } catch (err) {
-        console.warn('[Auth] localStorage 저장 실패(메모리 폴백 사용):', err);
-      }
-    }
-
-    function safeGetSession() {
-      try {
-        return (window.localStorage.getItem(SESSION_KEY) || memoryStorage.session || '').trim().toLowerCase();
-      } catch {
-        return (memoryStorage.session || '').trim().toLowerCase();
-      }
-    }
-
-    function safeSetSession(id) {
-      memoryStorage.session = id || '';
-      try {
-        if (id) window.localStorage.setItem(SESSION_KEY, id);
-        else window.localStorage.removeItem(SESSION_KEY);
-      } catch {}
-    }
-
+    // ==================== 코인 헬퍼 ====================
     function hasInfiniteCoins(u = state.user) { return Boolean(u && u.infiniteCoins); }
     function formatCoins(u = state.user) { return hasInfiniteCoins(u) ? '∞ (무한)' : (Number(u?.coins) || 0).toLocaleString(); }
     function canAfford(cost, u = state.user) { return Boolean(u) && (hasInfiniteCoins(u) || (Number(u.coins) || 0) >= cost); }
@@ -463,7 +486,7 @@
       }, 320);
     }
 
-    // ==================== 계정 & 인증 ====================
+    // ==================== 계정 & 인증 (Bulletproof) ====================
     function showToast(msg) {
       const el = document.getElementById('toast');
       if (!el) return;
@@ -477,14 +500,20 @@
       if (el) el.textContent = msg || '';
     }
 
-    function switchAuthTab(mode) {
-      authMode = mode;
-      document.getElementById('tabLogin').className = mode === 'login' ? 'py-2 rounded-lg text-sm font-bold bg-emerald-500 text-slate-950' : 'py-2 rounded-lg text-sm font-bold text-slate-300';
-      document.getElementById('tabRegister').className = mode === 'register' ? 'py-2 rounded-lg text-sm font-bold bg-emerald-500 text-slate-950' : 'py-2 rounded-lg text-sm font-bold text-slate-300';
-      document.getElementById('authNick').classList.toggle('hidden', mode !== 'register');
-      document.getElementById('authSubmitBtn').textContent = mode === 'login' ? '로그인하기' : '회원가입 완료';
+    function setAuthMode(mode) {
+      authMode = mode === 'register' ? 'register' : 'login';
+      const tabLogin = document.getElementById('tabLogin');
+      const tabRegister = document.getElementById('tabRegister');
+      const authNick = document.getElementById('authNick');
+      const authSubmitBtn = document.getElementById('authSubmitBtn');
+      if (tabLogin) tabLogin.className = authMode === 'login' ? 'py-2 rounded-lg text-sm font-bold bg-emerald-500 text-slate-950' : 'py-2 rounded-lg text-sm font-bold text-slate-300';
+      if (tabRegister) tabRegister.className = authMode === 'register' ? 'py-2 rounded-lg text-sm font-bold bg-emerald-500 text-slate-950' : 'py-2 rounded-lg text-sm font-bold text-slate-300';
+      if (authNick) authNick.classList.toggle('hidden', authMode !== 'register');
+      if (authSubmitBtn) authSubmitBtn.textContent = authMode === 'login' ? '로그인하기' : '회원가입 완료';
       setAuthMessage('');
     }
+
+    function switchAuthTab(mode) { setAuthMode(mode); }
 
     function createDefaultUser(id, pw, nick, isGuest = false) {
       return {
@@ -501,12 +530,14 @@
     }
 
     function normalizeUser(raw, id, isGuest) {
-      const safeId = String(id || raw?.id || 'guest').trim().toLowerCase() || 'guest';
-      const base = createDefaultUser(safeId, '', safeId, Boolean(isGuest || raw?.isGuest));
+      const safeId = String(id || (raw && raw.id) || 'guest').trim().toLowerCase() || 'guest';
+      const base = createDefaultUser(safeId, '', safeId, Boolean(isGuest || (raw && raw.isGuest)));
       const u = { ...base, ...(raw && typeof raw === 'object' ? raw : {}) };
       u.id = safeId;
       u.nick = String(u.nick || safeId);
       u.infiniteCoins = Boolean(raw && raw.infiniteCoins);
+      u.coins = Number.isFinite(Number(u.coins)) ? Math.max(0, Number(u.coins)) : 300;
+      u.wins = Number.isFinite(Number(u.wins)) ? Math.max(0, Number(u.wins)) : 0;
       u.balls = { normal: 5, hero: 2, pro: 1, master: 0, ...(raw && raw.balls && typeof raw.balls === 'object' ? raw.balls : {}) };
       u.sound = { bgm: true, sfx: true, ...(raw && raw.sound && typeof raw.sound === 'object' ? raw.sound : {}) };
       u.party = Array.isArray(raw && raw.party) ? raw.party.filter(p => p && p.name) : [];
@@ -562,7 +593,7 @@
         }
       } catch (err) {
         console.error('[submitAuth]', err);
-        setAuthMessage('인증 처리 중 오류가 발생했습니다.');
+        setAuthMessage('인증 처리 중 오류가 발생했습니다. 다시 시도해 주세요.');
       }
     }
 
@@ -578,23 +609,32 @@
     }
 
     function loginSuccess(user) {
-      try { state.user = normalizeUser(user, user?.id, Boolean(user?.isGuest)); } catch (e) { console.error(e); }
+      try {
+        state.user = normalizeUser(user, user && user.id, Boolean(user && user.isGuest));
+      } catch (e) {
+        console.error('[loginSuccess normalize]', e);
+        state.user = createDefaultUser('guest_' + Math.floor(1000 + Math.random() * 9000), '', '게스트', true);
+      }
       try {
         document.getElementById('authScreen')?.classList.add('hidden');
         document.getElementById('appShell')?.classList.remove('hidden');
-      } catch (e) { console.error(e); }
-      try { saveUser(); } catch (e) { console.error(e); }
-      try { syncHud(); } catch (e) { console.error(e); }
-      try { syncBgm(); } catch (e) { console.error(e); }
-      try { showLobby(); } catch (e) { console.error(e); }
-      try { initTradePeer(); } catch (e) { console.error(e); }
+      } catch (e) { console.error('[loginSuccess view]', e); }
+      try { saveUser(); } catch (e) { console.warn('[loginSuccess save]', e); }
+      try { syncHud(); } catch (e) { console.warn('[loginSuccess hud]', e); }
+      try { syncBgm(); } catch (e) { console.warn('[loginSuccess bgm]', e); }
+      try { showLobby(); } catch (e) { console.warn('[loginSuccess lobby]', e); }
+      try { initTradePeer(); } catch (e) { console.warn('[loginSuccess trade]', e); }
     }
 
     function logout() {
-      cleanupPvpConnection(false); cleanupTradePeer(true); stopWildEncounterTimer();
-      safeSetSession(''); state.user = null;
-      document.getElementById('appShell').classList.add('hidden');
-      document.getElementById('authScreen').classList.remove('hidden');
+      try { cleanupPvpConnection(false); } catch {}
+      try { cleanupTradePeer(true); } catch {}
+      try { stopWildEncounterTimer(); } catch {}
+      safeSetSession('');
+      state.user = null;
+      document.getElementById('appShell')?.classList.add('hidden');
+      document.getElementById('authScreen')?.classList.remove('hidden');
+      setAuthMessage('');
     }
 
     function saveUser() {
@@ -603,6 +643,67 @@
       accounts[state.user.id] = state.user;
       safeSaveAccounts(accounts);
     }
+
+    function bindAuthEvents() {
+      const idInput = document.getElementById('authId');
+      const pwInput = document.getElementById('authPw');
+      const nickInput = document.getElementById('authNick');
+      const tabLogin = document.getElementById('tabLogin');
+      const tabRegister = document.getElementById('tabRegister');
+      const submitBtn = document.getElementById('authSubmitBtn');
+      const guestBtn = document.getElementById('guestStartBtn');
+
+      const onEnter = (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          submitAuth();
+        }
+      };
+
+      if (idInput && !idInput.dataset.boundAuth) {
+        idInput.dataset.boundAuth = '1';
+        idInput.addEventListener('keydown', onEnter);
+      }
+      if (pwInput && !pwInput.dataset.boundAuth) {
+        pwInput.dataset.boundAuth = '1';
+        pwInput.addEventListener('keydown', onEnter);
+      }
+      if (nickInput && !nickInput.dataset.boundAuth) {
+        nickInput.dataset.boundAuth = '1';
+        nickInput.addEventListener('keydown', onEnter);
+      }
+      if (tabLogin && !tabLogin.dataset.boundAuth) {
+        tabLogin.dataset.boundAuth = '1';
+        tabLogin.addEventListener('click', (e) => { e.preventDefault(); setAuthMode('login'); });
+      }
+      if (tabRegister && !tabRegister.dataset.boundAuth) {
+        tabRegister.dataset.boundAuth = '1';
+        tabRegister.addEventListener('click', (e) => { e.preventDefault(); setAuthMode('register'); });
+      }
+      if (submitBtn && !submitBtn.dataset.boundAuth) {
+        submitBtn.dataset.boundAuth = '1';
+        submitBtn.addEventListener('click', (e) => { e.preventDefault(); submitAuth(); });
+      }
+      if (guestBtn && !guestBtn.dataset.boundAuth) {
+        guestBtn.dataset.boundAuth = '1';
+        guestBtn.addEventListener('click', (e) => { e.preventDefault(); startGuest(); });
+      }
+    }
+
+    function initAppAuth() {
+      bindAuthEvents();
+      const lastId = safeGetSession();
+      const acc = safeGetAccounts();
+      if (lastId && acc[lastId]) {
+        try { loginSuccess(normalizeUser(acc[lastId], lastId, false)); } catch (e) { console.warn(e); }
+      }
+    }
+
+    window.submitAuth = submitAuth;
+    window.startGuest = startGuest;
+    window.setAuthMode = setAuthMode;
+    window.switchAuthTab = switchAuthTab;
+    window.logout = logout;
 
     function syncHud() {
       const u = state.user; if (!u) return;
@@ -1077,9 +1178,13 @@
       const u = state.user;
       if (!u.party.length) { showToast('먼저 파티에 펫을 편성하세요.'); return; }
       if (!canAfford(1000, u)) { showToast('코인 1,000개가 필요합니다.'); return; }
-      if (u.party.filter(p => p.hp > 0).length <= 0) { showToast('모든 펫이 기절했습니다. 자판기에서 회복하세요.'); return; }
+      const presetTeam = getPresetBattleRosterTeam();
+      if (!presetTeam.some(p => p.hp > 0)) {
+        showToast('대결할 펫들이 모두 기절했습니다.');
+        return;
+      }
 
-      const defaultSelected = u.party.map((p, idx) => ({ p, idx })).filter(x => x.p.hp > 0).slice(0, 3).map(x => x.idx);
+      const defaultSelected = presetTeam.map(p => u.party.indexOf(p)).filter(idx => idx >= 0 && u.party[idx].hp > 0);
       openModal('archeonTeam', '⚡ 아르케온VS트레이너 · 출전 3마리 선택', `
         <p class="text-xs text-slate-300">참가비 <strong class="text-amber-300">${hasInfiniteCoins(u) ? '∞ (무료)' : '1,000 코인'}</strong> · 내 파티 중 <strong>최대 3마리</strong>만 선택할 수 있습니다.</p>
         <div id="archeonSelectList" class="space-y-2">
@@ -1118,7 +1223,7 @@
         .map(el => Number(el.getAttribute('data-pet-idx')))
         .filter(idx => u.party[idx] && u.party[idx].hp > 0)
         .slice(0, 3);
-      if (!checkedIndices.length) { showToast('출전할 펫을 1마리 이상 선택하세요.'); return; }
+      if (!checkedIndices.length) { showToast('대결할 펫들이 모두 기절했습니다.'); return; }
 
       spendCoins(1000, u);
       saveUser(); syncHud(); closeModal(); stopWildEncounterTimer();
@@ -1155,8 +1260,9 @@
       if (!(u.bossDefeatedCount >= 20 && u.class50Cleared)) {
         showToast('보스전 20회 격파 및 50반 클리어 조건이 필요합니다.'); return;
       }
-      const aliveIdx = getFirstAlivePetIndex(u.party);
-      if (aliveIdx < 0) { showToast('대결할 펫들이 모두 기절했습니다.'); return; }
+      const presetTeam = getPresetBattleRosterTeam();
+      const aliveTeam = presetTeam.filter(p => p.hp > 0);
+      if (!aliveTeam.length) { showToast('대결할 펫들이 모두 기절했습니다.'); return; }
 
       const godPets = PET_CATALOG.filter(p => p.rarity === '신등급');
       const missing = godPets.filter(gp => !u.party.some(p => p.name === gp.name));
@@ -1172,7 +1278,7 @@
       closeModal(); stopWildEncounterTimer();
       state.battle = {
         mode: 'ghost_hunter', isBoss: true, isExclusiveBoss: true, npcId: 'ghost_hunter_boss',
-        playerIdx: aliveIdx, enemyIdx: 0, enemies: [bossPet]
+        playerIdx: 0, enemyIdx: 0, battleTeam: aliveTeam, enemies: [bossPet]
       };
       state.view = 'battle';
       document.getElementById('lobbyView').classList.add('hidden');
@@ -1355,7 +1461,7 @@
       }
       if (npc.role === 'battle') {
         openDialogueModal(npc.name, npc.msg, [
-          { label: '대결 시작!', action: 'closeModal(); startTrainerBattle(false);' },
+          { label: '대결 시작!', action: `closeModal(); startTrainerBattle(false, '${npc.id}', true);` },
           { label: '물러서기', action: 'closeModal()' }
         ]);
         return;
@@ -1963,7 +2069,7 @@
         else if (mult < 0.8) playSfx('weak');
         else playSfx('hit');
 
-        const effLabel = mult > 1.2 ? '효과 굉장(x1.8)' : (mult < 0.8 ? '효과 미약(x0.55)' : '보통');
+        const effLabel = mult > 1.2 ? '효과 굉장 x1.8' : (mult < 0.8 ? '효과 미약 x0.55' : '보통 x1.0');
         const tag = isSkill ? '강력 스킬' : '일반 공격';
         log = `${pPet.name}의 ${tag} 적중! ${dmg} 데미지 (${effLabel})`;
       }
@@ -1974,7 +2080,7 @@
           log += ` · 다음 상대 ${b.enemies[b.enemyIdx].name} 등장!`;
         } else {
           state.user.wins += 1;
-          const reward = b.mode === 'wild' ? 12 : (b.mode === 'archeon_event' ? 2000 : (b.mode === 'ghost_hunter' ? 500 : (b.isBoss ? 100 : 50)));
+          const reward = b.mode === 'wild' ? 12 : (b.mode === 'archeon_event' ? 2000 : (b.mode === 'ghost_hunter' ? 500 : (b.isBoss ? 100 : (b.isVillager ? 30 : 50))));
           addCoins(reward);
           playSfx('win');
 
@@ -1987,7 +2093,7 @@
           } else if (b.mode === 'boss') {
             state.user.bossDefeatedCount += 1;
             log += ` · 보스전 전용펫 [보스] 격파! +${reward} 코인 (남은 HP 유지)`;
-          } else if (b.mode === 'trainer' && !b.isBoss && b.npcId) {
+          } else if (b.mode === 'trainer' && !b.isBoss && !b.isVillager && b.npcId) {
             state.defeatedSoldiers[`arena_${state.user.classLevel}_${b.npcId}`] = true;
             log += ` · 승리! +${reward} 코인 (남은 HP 유지)`;
           } else if (b.isBoss && !b.isExclusiveBoss) {
@@ -2051,7 +2157,7 @@
       const base = pool[Math.floor(Math.random() * pool.length)];
       const lv = Math.max(1, Math.min(MAX_PET_LEVEL, state.user.classLevel + Math.floor(state.user.wins / 10)));
       state.battle = {
-        mode: 'wild', isBoss: false, playerIdx: aliveIdx, enemyIdx: 0,
+        mode: 'wild', isBoss: false, isVillager: false, playerIdx: aliveIdx, enemyIdx: 0,
         enemies: [{
           catalogId: base.id, name: base.name, rarity: base.rarity, type: base.type, level: lv,
           atk: base.baseAtk + lv * 4, hp: base.baseHp + lv * 14, maxHp: base.baseHp + lv * 14, color: base.color
@@ -2067,7 +2173,7 @@
       renderBattleSprites();
     }
 
-    function startTrainerBattle(isBoss, npcId = null) {
+    function startTrainerBattle(isBoss, npcId = null, isVillager = false) {
       if (isBoss && !areAllArenaSoldiersDefeated()) {
         showToast(`병사 6명을 모두 이겨야 대결할 수 있습니다! (${getDefeatedSoldierCount()}/6)`);
         return;
@@ -2085,32 +2191,46 @@
       const rarity = getClassRarity(cls, isBoss);
       const pool = PET_CATALOG.filter(p => p.rarity === rarity);
       const lvScale = cls * 2 + (isBoss ? 6 : 0) + Math.floor(state.user.wins / 20);
-      const isGrandEmperor = isBoss && cls === 50;
+      const isGrandEmperor = isBoss && cls === 50 && !isVillager;
       const baseAtkMult = 1 + (cls - 1) * 0.12 + (isBoss ? 0.35 : 0);
       const baseHpMult = 1 + (cls - 1) * 0.15 + (isBoss ? 0.45 : 0);
-      const atkMult = isGrandEmperor ? baseAtkMult : baseAtkMult * 0.5 * 1.5;
-      const hpMult = isGrandEmperor ? baseHpMult : baseHpMult * 0.5 * 1.5;
+
+      // 밸런스 규칙:
+      // - 50반 대황제: 원본 1.0배
+      // - 마을 주민 NPC: 1/3배 (3배 약화)
+      // - 병사 / 반장 / 13반 왕 / 26반 황제: 0.75배
+      let atkMult = baseAtkMult;
+      let hpMult = baseHpMult;
+      if (isVillager) {
+        atkMult = baseAtkMult / 3;
+        hpMult = baseHpMult / 3;
+      } else if (!isGrandEmperor) {
+        atkMult = baseAtkMult * 0.75;
+        hpMult = baseHpMult * 0.75;
+      }
 
       const enemies = [0, 1].map(i => {
         const base = pool[(cls + i) % pool.length];
         const lv = Math.max(1, Math.min(MAX_PET_LEVEL, cls + lvScale));
-        const atk = Math.max(5, Math.round((base.baseAtk + lv * 5) * atkMult));
-        const hp = Math.max(25, Math.round((base.baseHp + lv * 18) * hpMult));
+        const atk = Math.max(3, Math.round((base.baseAtk + lv * 5) * atkMult));
+        const hp = Math.max(15, Math.round((base.baseHp + lv * 18) * hpMult));
         return {
           catalogId: base.id, name: base.name, rarity: base.rarity, type: base.type,
           level: lv, atk, hp, maxHp: hp, color: base.color
         };
       });
-      state.battle = { mode: 'trainer', isBoss, npcId, playerIdx: 0, enemyIdx: 0, battleTeam: aliveTeam, enemies };
+      state.battle = { mode: 'trainer', isBoss, isVillager, npcId, playerIdx: 0, enemyIdx: 0, battleTeam: aliveTeam, enemies };
       state.view = 'battle';
       document.getElementById('lobbyView').classList.add('hidden');
       document.getElementById('worldView').classList.add('hidden');
       document.getElementById('battleView').classList.remove('hidden');
       document.getElementById('captureBtn').classList.add('hidden');
-      document.getElementById('battleHeader').textContent = isBoss ? `${getArenaBossLabel(cls)} 대결` : `⚔️ ${cls}반 병사 대결`;
+      document.getElementById('battleHeader').textContent = isVillager
+        ? `🏘️ ${cls}반 마을 주민 대결`
+        : (isBoss ? `${getArenaBossLabel(cls)} 대결` : `⚔️ ${cls}반 병사 대결`);
       document.getElementById('battleLogText').textContent = aliveTeam.length < presetTeam.length
         ? `기절한 펫을 제외하고 ${aliveTeam.length}마리로 대결을 시작합니다!`
-        : '나에게 말을 건 사람. 끝내주지!';
+        : (isVillager ? '마을 주민이 친선 대결을 요청했다!' : '나에게 말을 건 사람. 끝내주지!');
       setBattleButtonsLocked(false);
       renderBattleSprites();
     }
@@ -2660,7 +2780,7 @@
         <div class="pixel-hud-card p-3 space-y-2 border-emerald-400/50">
           <div class="flex items-center justify-between">
             <span class="text-xs font-black text-emerald-300">⚔️ 미리 지정된 대결 순서 (${rosterUids.length}/3마리)</span>
-            <span class="text-[11px] text-slate-400">일반/보스 대결 시 이 순서대로 출전</span>
+            <span class="text-[11px] text-slate-400">일반/보스/주민 대결 시 이 순서대로 출전</span>
           </div>
           <div class="flex flex-wrap gap-2">
             ${rosterUids.length ? rosterUids.map((uid, rIdx) => {
@@ -3213,11 +3333,11 @@
       console.error('[PixelPetRPG Promise]', e.reason);
     });
 
-    (() => {
-      const lastId = safeGetSession();
-      const acc = safeGetAccounts();
-      if (lastId && acc[lastId]) loginSuccess(normalizeUser(acc[lastId], lastId, false));
-    })();
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initAppAuth);
+    } else {
+      initAppAuth();
+    }
   </script>
 </body>
 </html>
