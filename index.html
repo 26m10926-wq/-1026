@@ -340,6 +340,21 @@
       '기본': 120, '희귀': 280, '초희귀': 600, '신화': 1200, '플레티넘': 2400, '전설': 5000
     };
 
+    const TRADE_PRICE_MULTIPLIERS = {
+      '기본': 1,
+      '희귀': 3,
+      '초희귀': 2,
+      '신화': 3,
+      '플레티넘': 6,
+      '전설': 7
+    };
+
+    function getMarketPetPrice(rarity) {
+      const base = RARITY_PRICE[rarity] || 120;
+      const mult = TRADE_PRICE_MULTIPLIERS[rarity] ?? 1;
+      return Math.max(1, Math.round(base * mult));
+    }
+
     const SKINS = [
       { id: 'skin_default', name: '기본 트레이너', price: 0, color: '#2563eb' },
       { id: 'skin_red', name: '레드 챔피언', price: 300, color: '#ef4444' },
@@ -2859,7 +2874,7 @@
       }).join('');
 
       const buyRows = tradableCatalog.map(cat => {
-        const price = RARITY_PRICE[cat.rarity] || 120;
+        const price = getMarketPetPrice(cat.rarity);
         return `<button onclick="previewTradePet('${cat.id}')" class="p-2.5 rounded-xl bg-slate-800 border border-slate-700 flex justify-between items-center text-sm gap-2">
           <div class="text-left truncate"><span class="font-bold text-white">${cat.name}</span><span class="text-xs ml-1.5" style="color:${RARITY_COLOR[cat.rarity]}">${cat.rarity} · ${cat.type}</span></div>
           <span class="text-amber-300 font-black shrink-0">${price.toLocaleString()} 코인</span>
@@ -2868,15 +2883,14 @@
 
       const sellRows = u.party.map((p, i) => {
         if (p.rarity === '신등급') return '';
-        const sellPrice = Math.round((RARITY_PRICE[p.rarity] || 120) * 0.85);
+        const sellPrice = Math.round(getMarketPetPrice(p.rarity) * 0.85);
         return `<button onclick="sellTradePet(${i})" class="p-2.5 rounded-xl bg-slate-800 flex justify-between items-center text-sm">
           <span class="font-bold">${p.name} (Lv.${p.level})</span>
           <span class="text-emerald-300 font-black">판매 +${sellPrice.toLocaleString()}</span>
         </button>`;
       }).filter(Boolean).join('') || '<p class="text-xs text-slate-400">판매 가능한 펫이 없습니다. (신등급 판매 불가)</p>';
 
-      openModal('trade', `🛒 거래점 · ${tradableCatalog.length}종 (판매 85% · 신등급 구매 불가)`, `
-        <div class="space-y-2"><div class="text-xs font-bold text-fuchsia-300">포획 볼 판매 (보유 코인: ${formatCoins(u)})</div><div class="grid grid-cols-2 gap-2">${ballShopHtml}</div></div>
+      openModal('trade', `🛒 거래점 · ${tradableCatalog.length}종 (판매 85% · 기본펫 유지/기타 10배)`, `
         <div class="pixel-hud-card p-3 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div class="flex items-center gap-3">
             <canvas id="tradePreviewCanvas" width="96" height="96" class="!w-24 !h-24 !bg-slate-950 rounded-lg border border-slate-700 shrink-0"></canvas>
@@ -2893,7 +2907,7 @@
     function previewTradePet(petId) {
       const cat = PET_CATALOG.find(p => p.id === petId && p.rarity !== '신등급');
       if (!cat) return;
-      const price = RARITY_PRICE[cat.rarity] || 120;
+      const price = getMarketPetPrice(cat.rarity);
       document.getElementById('tradePreviewMeta').innerHTML = `
         <div class="text-base font-black text-white">${cat.name}</div>
         <div class="text-xs font-bold" style="color:${RARITY_COLOR[cat.rarity]}">${cat.rarity} · ${cat.type} 속성</div>
@@ -2916,7 +2930,7 @@
     function buyTradePet(petId) {
       const base = PET_CATALOG.find(p => p.id === petId && p.rarity !== '신등급');
       if (!base) { showToast('신등급 펫은 구매할 수 없습니다.'); return; }
-      const price = RARITY_PRICE[base.rarity] || 120;
+      const price = getMarketPetPrice(base.rarity);
       if (!spendCoins(price, state.user)) { showToast('코인이 부족합니다.'); return; }
       const uid = 'u_' + Date.now();
       state.user.party.push({
@@ -2931,7 +2945,7 @@
       const p = state.user.party[i];
       if (!p || p.rarity === '신등급') { showToast('신등급 펫은 판매할 수 없습니다.'); return; }
       if (state.user.party.length <= 1) { showToast('최소 1마리는 남겨야 합니다.'); return; }
-      const price = Math.round(RARITY_PRICE[p.rarity] * 0.85);
+      const price = Math.round(getMarketPetPrice(p.rarity) * 0.85);
       state.user.party.splice(i, 1);
       state.user.battleRosterUids = (state.user.battleRosterUids || []).filter(uid => uid !== p.uid);
       addCoins(price);
