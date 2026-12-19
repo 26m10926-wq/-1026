@@ -2192,22 +2192,12 @@
       const pool = PET_CATALOG.filter(p => p.rarity === rarity);
       const lvScale = cls * 2 + (isBoss ? 6 : 0) + Math.floor(state.user.wins / 20);
       const isGrandEmperor = isBoss && cls === 50 && !isVillager;
-      const baseAtkMult = 1 + (cls - 1) * 0.12 + (isBoss ? 0.35 : 0);
-      const baseHpMult = 1 + (cls - 1) * 0.15 + (isBoss ? 0.45 : 0);
+      const bossAtkMult = 1 + (cls - 1) * 0.12 + 0.35;
+      const bossHpMult = 1 + (cls - 1) * 0.15 + 0.45;
 
-      // 밸런스 규칙:
-      // - 50반 대황제: 원본 1.0배
-      // - 마을 주민 NPC: 1/3배 (3배 약화)
-      // - 병사 / 반장 / 13반 왕 / 26반 황제: 0.75배
-      let atkMult = baseAtkMult;
-      let hpMult = baseHpMult;
-      if (isVillager) {
-        atkMult = baseAtkMult / 3;
-        hpMult = baseHpMult / 3;
-      } else if (!isGrandEmperor) {
-        atkMult = baseAtkMult * 0.75;
-        hpMult = baseHpMult * 0.75;
-      }
+      // 일반 펫 기준 통일: 병사·반장·왕·황제·마을 주민 모두 1.0x 기본 스탯 사용, 50반 대황제만 보스 배율 유지
+      const atkMult = isGrandEmperor ? bossAtkMult : 1.0;
+      const hpMult = isGrandEmperor ? bossHpMult : 1.0;
 
       const enemies = [0, 1].map(i => {
         const base = pool[(cls + i) % pool.length];
