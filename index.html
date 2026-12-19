@@ -2222,10 +2222,11 @@
       const pool = PET_CATALOG.filter(p => p.rarity === rarity);
       const lvScale = cls * 2 + (isBoss ? 6 : 0) + Math.floor(state.user.wins / 20);
       const isGrandEmperor = isBoss && cls === 50 && !isVillager;
-      const bossAtkMult = 1 + (cls - 1) * 0.12 + 0.35;
-      const bossHpMult = 1 + (cls - 1) * 0.15 + 0.45;
+      const grandEmperorWeakMult = 1 / 8;
+      const bossAtkMult = (1 + (cls - 1) * 0.12 + 0.35) * (isGrandEmperor ? grandEmperorWeakMult : 1);
+      const bossHpMult = (1 + (cls - 1) * 0.15 + 0.45) * (isGrandEmperor ? grandEmperorWeakMult : 1);
 
-      // 일반 펫 기준 통일: 병사·반장·왕·황제·마을 주민 모두 1.0x 기본 스탯 사용, 50반 대황제만 보스 배율 유지
+      // 일반 펫 기준 통일: 병사·반장·왕·황제·마을 주민 모두 1.0x 기본 스탯 사용, 50반 대황제는 8배 약화 배율 적용
       const atkMult = isGrandEmperor ? bossAtkMult : 1.0;
       const hpMult = isGrandEmperor ? bossHpMult : 1.0;
 
