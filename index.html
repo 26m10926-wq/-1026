@@ -2085,8 +2085,11 @@
       const rarity = getClassRarity(cls, isBoss);
       const pool = PET_CATALOG.filter(p => p.rarity === rarity);
       const lvScale = cls * 2 + (isBoss ? 6 : 0) + Math.floor(state.user.wins / 20);
-      const atkMult = (1 + (cls - 1) * 0.12 + (isBoss ? 0.35 : 0)) * 0.5;
-      const hpMult = (1 + (cls - 1) * 0.15 + (isBoss ? 0.45 : 0)) * 0.5;
+      const isGrandEmperor = isBoss && cls === 50;
+      const baseAtkMult = 1 + (cls - 1) * 0.12 + (isBoss ? 0.35 : 0);
+      const baseHpMult = 1 + (cls - 1) * 0.15 + (isBoss ? 0.45 : 0);
+      const atkMult = isGrandEmperor ? baseAtkMult : baseAtkMult * 0.5 * 1.5;
+      const hpMult = isGrandEmperor ? baseHpMult : baseHpMult * 0.5 * 1.5;
 
       const enemies = [0, 1].map(i => {
         const base = pool[(cls + i) % pool.length];
