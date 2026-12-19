@@ -27,8 +27,8 @@
 </head>
 <body class="min-h-screen flex flex-col">
   <!-- 로그인 / 회원가입 -->
-  <section id="authScreen" class="min-h-screen flex items-center justify-center p-4">
-    <div class="w-full max-w-md pixel-hud-card p-6 space-y-5">
+  <section id="authScreen" class="relative z-40 pointer-events-auto min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md pixel-hud-card p-6 space-y-5 pointer-events-auto">
       <div class="text-center space-y-1">
         <div class="inline-block px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold">1~50반 · 신등급 · 이벤트 보스전</div>
         <h1 class="text-2xl font-black tracking-tight text-white">픽셀 펫 RPG</h1>
@@ -408,7 +408,11 @@
       { id: 'skin_abyss', name: '어비스 로드', price: 2600, color: '#312e81' },
       { id: 'skin_ivory', name: '아이보리 아크', price: 3500, color: '#e2e8f0' },
       { id: 'skin_celestial', name: '셀레스티얼 신화', price: 5000, color: '#ec4899' },
-      { id: 'skin_kig', name: 'KIG', price: 100000, color: '#09090b' }
+      { id: 'skin_kig', name: 'KIG', price: 100000, color: '#09090b' },
+      { id: 'skin_shadow_knight', name: '섀도우 나이트', price: 100000, color: '#1e1b4b' },
+      { id: 'skin_neon_cyber', name: '네온 사이버', price: 100000, color: '#06b6d4' },
+      { id: 'skin_golden_phoenix', name: '골든 피닉스', price: 100000, color: '#f59e0b' },
+      { id: 'skin_crystal_emperor', name: '크리스탈 제왕', price: 100000, color: '#38bdf8' }
     ];
 
     const TRAILS = [
@@ -426,7 +430,11 @@
       { id: 'trail_aurora', name: '오로라 리본', price: 2800, color: '#2dd4bf' },
       { id: 'trail_solar', name: '솔라 플레어', price: 3600, color: '#f59e0b' },
       { id: 'trail_divine', name: '디바인 헤일로', price: 5000, color: '#fef08a' },
-      { id: 'trail_kig2', name: 'KIG2', price: 100000, color: '#facc15' }
+      { id: 'trail_kig_trail', name: 'KIG트레일', price: 100000, color: '#facc15' },
+      { id: 'trail_blackhole', name: '블랙홀 궤적', price: 100000, color: '#6d28d9' },
+      { id: 'trail_galaxy', name: '은하수 별빛', price: 100000, color: '#38bdf8' },
+      { id: 'trail_hellfire', name: '지옥불 화염', price: 100000, color: '#ef4444' },
+      { id: 'trail_thunderstorm', name: '번개 폭풍', price: 100000, color: '#facc15' }
     ];
 
     const VILLAGER_POOL = [
@@ -610,6 +618,9 @@
       u.redeemedCodes = Array.isArray(raw && raw.redeemedCodes) ? raw.redeemedCodes : [];
       u.unlockedSkins = Array.isArray(raw && raw.unlockedSkins) && raw.unlockedSkins.length ? raw.unlockedSkins : ['skin_default'];
       u.unlockedTrails = Array.isArray(raw && raw.unlockedTrails) && raw.unlockedTrails.length ? raw.unlockedTrails : ['trail_none'];
+      // 기존 KIG2 트레일 소유/장착 데이터 자동 마이그레이션 -> KIG트레일
+      u.unlockedTrails = Array.from(new Set(u.unlockedTrails.map(tid => tid === 'trail_kig2' ? 'trail_kig_trail' : tid)));
+      if (u.equippedTrail === 'trail_kig2') u.equippedTrail = 'trail_kig_trail';
       u.party.forEach((p, idx) => {
         if (!p.uid) p.uid = `pet_${idx}_${Date.now()}`;
         p.level = Math.max(1, Math.min(MAX_PET_LEVEL, Number(p.level) || 1));
@@ -1859,8 +1870,8 @@
       state.trails.forEach(tr => {
         ctx.save();
         ctx.globalAlpha = Math.max(0.2, tr.life / 7);
-        if (tr.id === 'trail_kig2') {
-          const tx = tr.x * cw + 6, ty = tr.y * ch + 6, tw = cw - 12, th = ch - 12;
+        const tx = tr.x * cw + 6, ty = tr.y * ch + 6, tw = cw - 12, th = ch - 12;
+        if (tr.id === 'trail_kig_trail' || tr.id === 'trail_kig2') {
           ctx.fillStyle = '#09090b'; ctx.fillRect(tx, ty, tw, th);
           ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2; ctx.strokeRect(tx, ty, tw, th);
           ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 2;
@@ -1871,6 +1882,30 @@
           ctx.fillStyle = '#fef08a';
           ctx.fillRect(tx + tw * 0.22, ty + th * 0.2, 4, 4);
           ctx.fillRect(tx + tw * 0.72, ty + th * 0.72, 4, 4);
+        } else if (tr.id === 'trail_blackhole') {
+          ctx.fillStyle = '#0b0417'; ctx.beginPath(); ctx.arc(tx + tw / 2, ty + th / 2, Math.min(tw, th) * 0.48, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#9333ea'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(tx + tw / 2, ty + th / 2, Math.min(tw, th) * 0.34, 0, Math.PI * 1.4); ctx.stroke();
+          ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(tx + tw / 2, ty + th / 2, Math.min(tw, th) * 0.2, Math.PI * 0.5, Math.PI * 1.8); ctx.stroke();
+        } else if (tr.id === 'trail_galaxy') {
+          ctx.fillStyle = '#0f172a'; ctx.fillRect(tx + 2, ty + 2, tw - 4, th - 4);
+          ctx.fillStyle = '#38bdf8'; ctx.fillRect(tx + 4, ty + 4, 5, 5);
+          ctx.fillStyle = '#f472b6'; ctx.fillRect(tx + tw - 10, ty + th * 0.45, 5, 5);
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(tx + tw * 0.42, ty + th - 10, 4, 4);
+          ctx.fillStyle = '#bae6fd'; ctx.fillRect(tx + tw * 0.58, ty + 6, 3, 3);
+        } else if (tr.id === 'trail_hellfire') {
+          ctx.fillStyle = '#7f1d1d'; ctx.fillRect(tx + 3, ty + 3, tw - 6, th - 6);
+          ctx.fillStyle = '#ef4444'; ctx.fillRect(tx + 6, ty + 6, tw - 12, th - 10);
+          ctx.fillStyle = '#f97316'; ctx.fillRect(tx + tw * 0.28, ty + 4, tw * 0.44, th * 0.65);
+          ctx.fillStyle = '#fde047'; ctx.fillRect(tx + tw * 0.38, ty + 8, tw * 0.24, th * 0.4);
+        } else if (tr.id === 'trail_thunderstorm') {
+          ctx.fillStyle = '#0c192c'; ctx.fillRect(tx + 2, ty + 2, tw - 4, th - 4);
+          ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(tx + tw * 0.65, ty + 2); ctx.lineTo(tx + tw * 0.3, ty + th * 0.5);
+          ctx.lineTo(tx + tw * 0.55, ty + th * 0.5); ctx.lineTo(tx + tw * 0.25, ty + th - 2);
+          ctx.stroke();
+          ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 1.5;
+          ctx.strokeRect(tx + 2, ty + 2, tw - 4, th - 4);
         } else {
           ctx.fillStyle = tr.color;
           ctx.fillRect(tr.x * cw + 12, tr.y * ch + 12, cw - 24, ch - 24);
@@ -1879,21 +1914,34 @@
       });
 
       const skin = SKINS.find(s => s.id === state.user.equippedSkin);
+      const isRoyalSkin = ['skin_legend', 'skin_kig', 'skin_shadow_knight', 'skin_neon_cyber', 'skin_golden_phoenix', 'skin_crystal_emperor'].includes(state.user.equippedSkin);
       drawHumanSprite(ctx, state.player.x * cw, state.player.y * ch, cw, ch, {
         skinId: skin ? skin.id : 'skin_default',
         shirt: skin ? skin.color : '#2563eb', hair: '#3b2314', pants: '#1e3a8a',
-        crown: state.user.equippedSkin === 'skin_legend' || state.user.equippedSkin === 'skin_kig',
-        label: state.user.nick, labelColor: state.user.equippedSkin === 'skin_kig' ? '#fde047' : '#ffffff'
+        crown: isRoyalSkin,
+        label: state.user.nick,
+        labelColor: state.user.equippedSkin === 'skin_kig' ? '#fde047'
+          : (state.user.equippedSkin === 'skin_shadow_knight' ? '#c084fc'
+          : (state.user.equippedSkin === 'skin_neon_cyber' ? '#22d3ee'
+          : (state.user.equippedSkin === 'skin_golden_phoenix' ? '#fdba74'
+          : (state.user.equippedSkin === 'skin_crystal_emperor' ? '#bae6fd' : '#ffffff'))))
       });
     }
 
     function drawHumanSprite(ctx, px, py, cw, ch, opts = {}) {
-      const isKig = opts.skinId === 'skin_kig';
-      const outline = isKig ? '#facc15' : '#090b12';
+      const sid = opts.skinId || '';
+      const isKig = sid === 'skin_kig';
+      const isShadow = sid === 'skin_shadow_knight';
+      const isNeon = sid === 'skin_neon_cyber';
+      const isPhoenix = sid === 'skin_golden_phoenix';
+      const isCrystal = sid === 'skin_crystal_emperor';
+      const isPremium = isKig || isShadow || isNeon || isPhoenix || isCrystal;
+
+      const outline = isKig ? '#facc15' : (isShadow ? '#a855f7' : (isNeon ? '#22d3ee' : (isPhoenix ? '#fb923c' : (isCrystal ? '#bae6fd' : '#090b12'))));
       const skinTone = '#fed7aa';
       const shirt = isKig ? '#09090b' : (opts.shirt || '#2563eb');
-      const hair = isKig ? '#18181b' : (opts.hair || '#3b2314');
-      const pants = isKig ? '#09090b' : (opts.pants || '#1e293b');
+      const hair = isKig ? '#18181b' : (isShadow ? '#312e81' : (isNeon ? '#ec4899' : (isPhoenix ? '#b91c1c' : (isCrystal ? '#e0f2fe' : (opts.hair || '#3b2314')))));
+      const pants = isKig ? '#09090b' : (isShadow ? '#0f172a' : (isNeon ? '#164e63' : (isPhoenix ? '#7c2d12' : (isCrystal ? '#0369a1' : (opts.pants || '#1e293b')))));
       const cx = px + cw * 0.5, u = Math.max(2, Math.floor(Math.min(cw, ch) / 14));
 
       if (isKig) {
@@ -1903,6 +1951,31 @@
         ctx.fillRect(cx - u * 5.4, py + ch - u * 9.8, u * 10.8, u * 7.8);
         ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = Math.max(1, Math.floor(u * 0.6));
         ctx.strokeRect(cx - u * 5.4, py + ch - u * 9.8, u * 10.8, u * 7.8);
+      } else if (isShadow) {
+        ctx.fillStyle = 'rgba(126, 34, 206, 0.35)';
+        ctx.fillRect(cx - u * 6.0, py + ch - u * 12.0, u * 12.0, u * 11.0);
+        ctx.fillStyle = '#090418';
+        ctx.fillRect(cx - u * 5.6, py + ch - u * 9.8, u * 11.2, u * 8.0);
+      } else if (isNeon) {
+        ctx.fillStyle = 'rgba(6, 182, 212, 0.28)';
+        ctx.fillRect(cx - u * 6.2, py + ch - u * 12.0, u * 12.4, u * 11.0);
+        ctx.strokeStyle = '#ec4899'; ctx.lineWidth = Math.max(1, Math.floor(u * 0.6));
+        ctx.strokeRect(cx - u * 5.8, py + ch - u * 11.2, u * 11.6, u * 9.4);
+      } else if (isPhoenix) {
+        ctx.fillStyle = 'rgba(249, 115, 22, 0.32)';
+        ctx.fillRect(cx - u * 6.4, py + ch - u * 12.0, u * 12.8, u * 11.0);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(cx - u * 7.0, py + ch - u * 10.2, u * 2.2, u * 4.5);
+        ctx.fillRect(cx + u * 4.8, py + ch - u * 10.2, u * 2.2, u * 4.5);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(cx - u * 7.5, py + ch - u * 11.0, u * 1.4, u * 3.0);
+        ctx.fillRect(cx + u * 6.1, py + ch - u * 11.0, u * 1.4, u * 3.0);
+      } else if (isCrystal) {
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.32)';
+        ctx.fillRect(cx - u * 6.2, py + ch - u * 12.2, u * 12.4, u * 11.2);
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillRect(cx - u * 6.5, py + ch - u * 10.0, u * 1.5, u * 3.2);
+        ctx.fillRect(cx + u * 5.0, py + ch - u * 10.0, u * 1.5, u * 3.2);
       }
 
       ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.fillRect(cx - u * 3.5, py + ch - u * 1.4, u * 7, u * 1.2);
@@ -1942,21 +2015,21 @@
       ctx.fillRect(cx - u * 3.3, py + ch - u * 11.8, u * 1.1, u * 2.4);
       ctx.fillRect(cx + u * 2.2, py + ch - u * 11.8, u * 1.1, u * 2.4);
 
-      ctx.fillStyle = isKig ? '#22d3ee' : '#0f172a';
+      ctx.fillStyle = isKig ? '#22d3ee' : (isShadow ? '#c084fc' : (isNeon ? '#f472b6' : (isPhoenix ? '#fde047' : (isCrystal ? '#e0f2fe' : '#0f172a'))));
       ctx.fillRect(cx - u * 1.9, py + ch - u * 10.6, u * 1.1, u * 1.3);
       ctx.fillRect(cx + u * 0.8, py + ch - u * 10.6, u * 1.1, u * 1.3);
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(cx - u * 1.9, py + ch - u * 10.6, u * 0.5, u * 0.5);
       ctx.fillRect(cx + u * 0.8, py + ch - u * 10.6, u * 0.5, u * 0.5);
 
-      if (opts.crown || isKig) {
-        ctx.fillStyle = '#facc15';
+      if (opts.crown || isPremium) {
+        ctx.fillStyle = isShadow ? '#a855f7' : (isNeon ? '#22d3ee' : (isCrystal ? '#bae6fd' : '#facc15'));
         ctx.fillRect(cx - u * 3.2, py + ch - u * 14.8, u * 6.4, u * 1.5);
         ctx.fillRect(cx - u * 2.6, py + ch - u * 15.8, u * 1.3, u * 1.2);
         ctx.fillRect(cx - u * 0.6, py + ch - u * 16.2, u * 1.2, u * 1.5);
         ctx.fillRect(cx + u * 1.3, py + ch - u * 15.8, u * 1.3, u * 1.2);
-        if (isKig) {
-          ctx.fillStyle = '#22d3ee';
+        if (isPremium) {
+          ctx.fillStyle = isNeon ? '#ec4899' : (isPhoenix ? '#ef4444' : '#22d3ee');
           ctx.fillRect(cx - u * 0.4, py + ch - u * 14.6, u * 0.8, u * 0.9);
         }
       }
@@ -3136,10 +3209,10 @@
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-44 overflow-y-auto">
           ${SKINS.map(s => {
             const own = u.unlockedSkins.includes(s.id), eq = u.equippedSkin === s.id;
-            const isKig = s.id === 'skin_kig';
-            return `<button onclick="previewShopSkin('${s.id}')" class="p-2 rounded-xl text-left text-xs border ${isKig ? 'bg-zinc-950 border-amber-400' : (eq ? 'bg-slate-800 border-emerald-400' : 'bg-slate-800 border-slate-700')}">
-              <div class="font-black truncate ${isKig ? 'text-amber-300' : ''}">${isKig ? '👑 ' : ''}${s.name}</div>
-              <div class="${isKig ? 'text-cyan-300' : 'text-amber-300'}">${eq ? '장착중' : (own ? '보유중' : s.price.toLocaleString() + ' 코인')}</div>
+            const isPremium = s.price >= 100000;
+            return `<button onclick="previewShopSkin('${s.id}')" class="p-2 rounded-xl text-left text-xs border ${isPremium ? 'bg-zinc-950 border-amber-400' : (eq ? 'bg-slate-800 border-emerald-400' : 'bg-slate-800 border-slate-700')}">
+              <div class="font-black truncate ${isPremium ? 'text-amber-300' : ''}">${isPremium ? '👑 ' : ''}${s.name}</div>
+              <div class="${isPremium ? 'text-cyan-300' : 'text-amber-300'}">${eq ? '장착중' : (own ? '보유중' : s.price.toLocaleString() + ' 코인')}</div>
             </button>`;
           }).join('')}
         </div>
@@ -3153,9 +3226,9 @@
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-44 overflow-y-auto">
           ${TRAILS.map(t => {
             const own = u.unlockedTrails.includes(t.id), eq = u.equippedTrail === t.id;
-            const isKig2 = t.id === 'trail_kig2';
-            return `<button onclick="previewShopTrail('${t.id}')" class="p-2 rounded-xl text-left text-xs border ${isKig2 ? 'bg-zinc-950 border-cyan-400' : (eq ? 'bg-slate-800 border-emerald-400' : 'bg-slate-800 border-slate-700')}">
-              <div class="font-black truncate ${isKig2 ? 'text-cyan-300' : ''}">${isKig2 ? '⚡ ' : ''}${t.name}</div>
+            const isPremiumTrail = t.price >= 100000;
+            return `<button onclick="previewShopTrail('${t.id}')" class="p-2 rounded-xl text-left text-xs border ${isPremiumTrail ? 'bg-zinc-950 border-cyan-400' : (eq ? 'bg-slate-800 border-emerald-400' : 'bg-slate-800 border-slate-700')}">
+              <div class="font-black truncate ${isPremiumTrail ? 'text-cyan-300' : ''}">${isPremiumTrail ? '⚡ ' : ''}${t.name}</div>
               <div class="text-amber-300">${eq ? '장착중' : (own ? '보유중' : t.price.toLocaleString() + ' 코인')}</div>
             </button>`;
           }).join('')}
@@ -3168,8 +3241,9 @@
     function previewShopSkin(skinId) {
       const u = state.user, skin = SKINS.find(s => s.id === skinId);
       const own = u.unlockedSkins.includes(skin.id), eq = u.equippedSkin === skin.id;
+      const isPremium = skin.price >= 100000;
       document.getElementById('skinPreviewMeta').innerHTML = `
-        <div class="text-base font-black ${skin.id === 'skin_kig' ? 'text-amber-300' : 'text-white'}">${skin.id === 'skin_kig' ? '👑 ' : ''}${skin.name}</div>
+        <div class="text-base font-black ${isPremium ? 'text-amber-300' : 'text-white'}">${isPremium ? '👑 ' : ''}${skin.name}</div>
         <div class="text-xs font-bold text-amber-300">${eq ? '현재 장착 중' : (own ? '보유 중' : skin.price.toLocaleString() + ' 코인')}</div>
       `;
       const btn = document.getElementById('skinActionBtn');
@@ -3179,15 +3253,16 @@
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       drawHumanSprite(ctx, 10, 8, canvas.width - 20, canvas.height - 14, {
         skinId: skin.id, shirt: skin.color, hair: '#3b2314', pants: '#1e3a8a',
-        crown: skin.id === 'skin_legend' || skin.id === 'skin_kig'
+        crown: skin.id === 'skin_legend' || isPremium
       });
     }
 
     function previewShopTrail(trailId) {
       const u = state.user, trail = TRAILS.find(t => t.id === trailId);
       const own = u.unlockedTrails.includes(trail.id), eq = u.equippedTrail === trail.id;
+      const isPremiumTrail = trail.price >= 100000;
       document.getElementById('trailPreviewMeta').innerHTML = `
-        <div class="text-base font-black ${trail.id === 'trail_kig2' ? 'text-cyan-300' : 'text-white'}">${trail.id === 'trail_kig2' ? '⚡ ' : ''}${trail.name}</div>
+        <div class="text-base font-black ${isPremiumTrail ? 'text-cyan-300' : 'text-white'}">${isPremiumTrail ? '⚡ ' : ''}${trail.name}</div>
         <div class="text-xs font-bold text-amber-300">${eq ? '현재 장착 중' : (own ? '보유 중' : trail.price.toLocaleString() + ' 코인')}</div>
       `;
       const btn = document.getElementById('trailActionBtn');
@@ -3204,8 +3279,8 @@
         for (let i = 5; i >= 1; i--) {
           ctx.save();
           ctx.globalAlpha = Math.max(0.14, 0.88 - i * 0.14);
-          if (trail.id === 'trail_kig2') {
-            const rx = headX - i * 18 + 6, ry = 24;
+          const rx = headX - i * 18 + 6, ry = 24;
+          if (trail.id === 'trail_kig_trail' || trail.id === 'trail_kig2') {
             ctx.fillStyle = '#09090b'; ctx.fillRect(rx, ry, 24, 28);
             ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2; ctx.strokeRect(rx, ry, 24, 28);
             ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 2;
@@ -3214,16 +3289,39 @@
             ctx.lineTo(rx + 14, ry + 16); ctx.lineTo(rx + 21, ry + 6);
             ctx.stroke();
             ctx.fillStyle = '#fef08a'; ctx.fillRect(rx + 5, ry + 4, 3, 3);
+          } else if (trail.id === 'trail_blackhole') {
+            ctx.fillStyle = '#0b0417'; ctx.beginPath(); ctx.arc(rx + 12, ry + 14, 12, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#9333ea'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(rx + 12, ry + 14, 8, step * 0.4, step * 0.4 + Math.PI * 1.4); ctx.stroke();
+            ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(rx + 12, ry + 14, 4, -step * 0.4, -step * 0.4 + Math.PI * 1.2); ctx.stroke();
+          } else if (trail.id === 'trail_galaxy') {
+            ctx.fillStyle = '#0f172a'; ctx.fillRect(rx, ry, 24, 26);
+            ctx.fillStyle = '#38bdf8'; ctx.fillRect(rx + 3, ry + 4, 4, 4);
+            ctx.fillStyle = '#f472b6'; ctx.fillRect(rx + 15, ry + 12, 4, 4);
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(rx + 8, ry + 18, 3, 3);
+          } else if (trail.id === 'trail_hellfire') {
+            ctx.fillStyle = '#7f1d1d'; ctx.fillRect(rx + 2, ry + 4, 20, 22);
+            ctx.fillStyle = '#ef4444'; ctx.fillRect(rx + 4, ry + 6, 16, 18);
+            ctx.fillStyle = '#f97316'; ctx.fillRect(rx + 7, ry + 2, 10, 14);
+            ctx.fillStyle = '#fde047'; ctx.fillRect(rx + 9, ry + 6, 6, 8);
+          } else if (trail.id === 'trail_thunderstorm') {
+            ctx.fillStyle = '#0c192c'; ctx.fillRect(rx, ry, 24, 26);
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(rx + 16, ry + 2); ctx.lineTo(rx + 7, ry + 13);
+            ctx.lineTo(rx + 13, ry + 13); ctx.lineTo(rx + 6, ry + 24);
+            ctx.stroke();
+            ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 1; ctx.strokeRect(rx, ry, 24, 26);
           } else {
             ctx.fillStyle = trail.color; ctx.fillRect(headX - i * 18 + 8, 28, 24, 24);
           }
           ctx.restore();
         }
         const skin = SKINS.find(s => s.id === u.equippedSkin);
+        const isPremiumSkin = ['skin_legend', 'skin_kig', 'skin_shadow_knight', 'skin_neon_cyber', 'skin_golden_phoenix', 'skin_crystal_emperor'].includes(u.equippedSkin);
         drawHumanSprite(ctx, headX, 8, 44, 58, {
           skinId: skin ? skin.id : 'skin_default',
           shirt: skin ? skin.color : '#2563eb', hair: '#3b2314', pants: '#1e3a8a',
-          crown: u.equippedSkin === 'skin_legend' || u.equippedSkin === 'skin_kig'
+          crown: isPremiumSkin
         });
         step++;
       };
