@@ -195,7 +195,7 @@
 
     // 희귀도별 추가 10마리(전설 5마리) + 신등급 3마리 (모든 몬스터 고유 이름/외형)
     const PET_CATALOG = [
-      // 기본 (13종: 기존 3 + 추가 10)
+      // 기본 (13종)
       { id: 'p001', name: '리프링', rarity: '기본', type: '풀', baseAtk: 18, baseHp: 66, color: '#22c55e' },
       { id: 'p002', name: '엠버독', rarity: '기본', type: '불', baseAtk: 20, baseHp: 62, color: '#ef4444' },
       { id: 'p003', name: '버블냥', rarity: '기본', type: '물', baseAtk: 19, baseHp: 64, color: '#3b82f6' },
@@ -210,7 +210,7 @@
       { id: 'p012', name: '이끼벌레', rarity: '기본', type: '풀', baseAtk: 16, baseHp: 70, color: '#16a34a' },
       { id: 'p013', name: '소금게', rarity: '기본', type: '물', baseAtk: 20, baseHp: 65, color: '#60a5fa' },
 
-      // 희귀 (11종: 기존 1 + 추가 10)
+      // 희귀 (11종)
       { id: 'p101', name: '볼트멍', rarity: '희귀', type: '전기', baseAtk: 28, baseHp: 92, color: '#eab308' },
       { id: 'p102', name: '화산도마뱀', rarity: '희귀', type: '불', baseAtk: 31, baseHp: 88, color: '#f97316' },
       { id: 'p103', name: '산호거북', rarity: '희귀', type: '물', baseAtk: 27, baseHp: 102, color: '#0284c7' },
@@ -223,7 +223,7 @@
       { id: 'p110', name: '수련개구리', rarity: '희귀', type: '물', baseAtk: 27, baseHp: 98, color: '#2dd4bf' },
       { id: 'p111', name: '가시밤톨', rarity: '희귀', type: '풀', baseAtk: 30, baseHp: 94, color: '#65a30d' },
 
-      // 초희귀 (11종: 기존 1 + 추가 10)
+      // 초희귀 (11종)
       { id: 'p201', name: '미스릴울프', rarity: '초희귀', type: '얼음', baseAtk: 38, baseHp: 124, color: '#06b6d4' },
       { id: 'p202', name: '마그마호랑이', rarity: '초희귀', type: '불', baseAtk: 42, baseHp: 118, color: '#dc2626' },
       { id: 'p203', name: '해일고래', rarity: '초희귀', type: '물', baseAtk: 37, baseHp: 138, color: '#0369a1' },
@@ -236,7 +236,7 @@
       { id: 'p210', name: '용암전갈', rarity: '초희귀', type: '불', baseAtk: 43, baseHp: 121, color: '#ea580c' },
       { id: 'p211', name: '소용돌이장어', rarity: '초희귀', type: '물', baseAtk: 39, baseHp: 126, color: '#0ea5e9' },
 
-      // 신화 (11종: 기존 1 + 추가 10)
+      // 신화 (11종)
       { id: 'p301', name: '나이트섀도우', rarity: '신화', type: '어둠', baseAtk: 50, baseHp: 162, color: '#7e22ce' },
       { id: 'p302', name: '태양불사조', rarity: '신화', type: '불', baseAtk: 54, baseHp: 156, color: '#ef4444' },
       { id: 'p303', name: '심해레비아탄', rarity: '신화', type: '물', baseAtk: 49, baseHp: 176, color: '#1d4ed8' },
@@ -249,7 +249,7 @@
       { id: 'p310', name: '비취봉황', rarity: '신화', type: '풀', baseAtk: 52, baseHp: 164, color: '#10b981' },
       { id: 'p311', name: '홍염악마', rarity: '신화', type: '불', baseAtk: 55, baseHp: 158, color: '#b91c1c' },
 
-      // 플레티넘 (11종: 기존 1 + 추가 10)
+      // 플레티넘 (11종)
       { id: 'p401', name: '솔라드래곤', rarity: '플레티넘', type: '빛', baseAtk: 62, baseHp: 205, color: '#f59e0b' },
       { id: 'p402', name: '크롬발키리', rarity: '플레티넘', type: '전기', baseAtk: 66, baseHp: 196, color: '#38bdf8' },
       { id: 'p403', name: '백금해룡', rarity: '플레티넘', type: '물', baseAtk: 61, baseHp: 218, color: '#0284c7' },
@@ -262,7 +262,7 @@
       { id: 'p410', name: '은하거북', rarity: '플레티넘', type: '물', baseAtk: 59, baseHp: 234, color: '#818cf8' },
       { id: 'p411', name: '플라스마매', rarity: '플레티넘', type: '전기', baseAtk: 66, baseHp: 194, color: '#a3e635' },
 
-      // 전설 (6종: 기존 1 + 추가 5)
+      // 전설 (6종)
       { id: 'p501', name: '이터널피닉스', rarity: '전설', type: '불', baseAtk: 78, baseHp: 260, color: '#f43f5e' },
       { id: 'p502', name: '크로노스용', rarity: '전설', type: '빛', baseAtk: 82, baseHp: 270, color: '#facc15' },
       { id: 'p503', name: '아비소스신룡', rarity: '전설', type: '어둠', baseAtk: 84, baseHp: 265, color: '#7e22ce' },
@@ -270,7 +270,7 @@
       { id: 'p505', name: '포세이돈해신', rarity: '전설', type: '물', baseAtk: 80, baseHp: 278, color: '#0ea5e9' },
       { id: 'p506', name: '제우스뇌신', rarity: '전설', type: '전기', baseAtk: 85, baseHp: 258, color: '#fde047' },
 
-      // 신등급 (3종: 코드/상점 불가, 50반 클리어 시 1종 선택 + 나머지 2종은 추후 이벤트)
+      // 신등급 (3종)
       { id: 'g001', name: '아르케온·창세', rarity: '신등급', type: '빛', baseAtk: 105, baseHp: 360, color: '#f472b6' },
       { id: 'g002', name: '네메시스·심판', rarity: '신등급', type: '어둠', baseAtk: 112, baseHp: 345, color: '#c084fc' },
       { id: 'g003', name: '오메가·기원', rarity: '신등급', type: '전기', baseAtk: 108, baseHp: 355, color: '#38bdf8' }
@@ -284,7 +284,6 @@
       '기본': 120, '희귀': 280, '초희귀': 600, '신화': 1200, '플레티넘': 2400, '전설': 5000
     };
 
-    // 기존 5종 + 추가 10종 = 총 15종
     const SKINS = [
       { id: 'skin_default', name: '기본 트레이너', price: 0, color: '#2563eb' },
       { id: 'skin_red', name: '레드 챔피언', price: 300, color: '#ef4444' },
@@ -303,7 +302,6 @@
       { id: 'skin_celestial', name: '셀레스티얼 신화', price: 5000, color: '#ec4899' }
     ];
 
-    // 기존 4종 + 추가 10종 = 총 14종
     const TRAILS = [
       { id: 'trail_none', name: '없음', price: 0, color: 'transparent' },
       { id: 'trail_spark', name: '스파크 잔상', price: 250, color: '#38bdf8' },
@@ -592,7 +590,7 @@
           <div class="flex items-center justify-between gap-3">
             <div>
               <div class="text-base font-black text-amber-300">⚡ 아르케온VS트레이너</div>
-              <div class="text-xs text-slate-300">참가비 1,000 코인 · 내 파티 3마리 제한 · 보스 전용 아르케온 Lv.100 (ATK ${archeonStats.atk} / HP ${archeonStats.hp}, 2.5배)</div>
+              <div class="text-xs text-slate-300">참가비 1,000 코인 · 내 파티 3마리 제한 · 클리어 시 아르케온·창세 지급 · 보스 Lv.100 (ATK ${archeonStats.atk} / HP ${archeonStats.hp}, 2.5배)</div>
             </div>
             <button onclick="openArcheonsTeamModal()" class="btn-game px-4 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-black text-sm shrink-0">3마리 선택 & 입장</button>
           </div>
@@ -634,7 +632,7 @@
       showToast(`신등급 ${cat.name}을(를) 획득했습니다! 나머지 2종은 추후 이벤트에서 열립니다.`);
     }
 
-    // ==================== 아르케온VS트레이너 (3마리 제한, 1000코인, 2.5배 보스) ====================
+    // ==================== 아르케온VS트레이너 (3마리 제한, 1000코인, 2.5배 보스, 클리어 보상) ====================
     function getArcheonsBossData() {
       const arch = PET_CATALOG.find(p => p.id === 'g001') || { name: '아르케온·창세', type: '빛', baseAtk: 105, baseHp: 360, color: '#f472b6' };
       const origAtk = arch.baseAtk + MAX_PET_LEVEL * 5;
@@ -651,6 +649,32 @@
         color: arch.color,
         isBossExclusive: true
       };
+    }
+
+    function grantArcheonsEventReward() {
+      const u = state.user;
+      if (!u) return '';
+      const archCat = PET_CATALOG.find(p => p.id === 'g001') || {
+        id: 'g001', name: '아르케온·창세', rarity: '신등급', type: '빛',
+        baseAtk: 105, baseHp: 360, color: '#f472b6'
+      };
+      const alreadyOwned = u.party.some(p => p.catalogId === archCat.id || p.name === archCat.name);
+      if (alreadyOwned) return ' · 이미 아르케온·창세 보유 중';
+
+      u.party.push({
+        uid: 'event_g001_' + Date.now(),
+        catalogId: archCat.id,
+        name: archCat.name,
+        rarity: archCat.rarity,
+        type: archCat.type,
+        level: 1,
+        mega: false,
+        atk: archCat.baseAtk,
+        hp: archCat.baseHp,
+        maxHp: archCat.baseHp,
+        color: archCat.color
+      });
+      return ' · ✨ 아르케온·창세 획득!';
     }
 
     function openArcheonsTeamModal() {
@@ -1535,7 +1559,8 @@
           playSfx('win');
 
           if (b.mode === 'archeon_event') {
-            log += ` · 보스 전용 아르케온·창세 격파! +${reward} 코인 (남은 HP 유지)`;
+            const rewardText = grantArcheonsEventReward();
+            log += ` · 보스 전용 아르케온·창세 격파! +${reward} 코인${rewardText} (남은 HP 유지)`;
           } else if (b.mode === 'ghost_hunter') {
             state.user.ghostHunterClearedCount += 1;
             log += ` · 고스트헌터 보스 ${ePet.name} 격파! +${reward} 코인 (남은 HP 유지)`;
@@ -1953,7 +1978,7 @@
 
       const remainingOpp = b.enemies.some(p => p.hp > 0);
       if (!remainingOpp) {
-        state.pvp.conn.send({ type: 'attack', hit: true, dmg, mode, winner: true });
+        state.pvp.conn.send({ type: 'attack', hit: true, dmg, mode, enemyIdx: b.enemyIdx, winner: true });
         finishPvpMatch(true);
         return;
       }
@@ -2393,6 +2418,16 @@
           <button onclick="setDeviceMode(true)" class="flex-1 py-2.5 rounded-xl font-black ${u.mobileMode ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800'}">모바일 모드</button>
         </div>
         <button onclick="saveSettings()" class="w-full py-3 rounded-xl bg-sky-500 text-slate-950 font-black">저장</button>
+        <div class="pt-3 border-t border-slate-800 space-y-2">
+          <div class="text-xs font-bold text-slate-400">세이브 백업 / 복원 (GitHub Pages 권장)</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="exportSaveJson()" class="py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-xs font-black">JSON 내보내기</button>
+            <label class="py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-xs font-black text-center cursor-pointer">
+              JSON 불러오기
+              <input type="file" accept="application/json" onchange="importSaveJson(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
       `;
     }
     function setDeviceMode(m) { state.user.mobileMode = m; saveUser(); syncHud(); renderSettingsModal(); }
@@ -2401,6 +2436,44 @@
       if (nick) u.nick = nick;
       if (pw && !u.isGuest) u.pw = pw;
       saveUser(); syncHud(); closeModal(); showToast('설정이 저장되었습니다.');
+    }
+
+    function exportSaveJson() {
+      const u = state.user;
+      if (!u) return;
+      const payload = { version: 1, exportedAt: new Date().toISOString(), user: u };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `pixel-pet-rpg-${u.id || 'save'}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('세이브 파일을 다운로드했습니다.');
+    }
+
+    function importSaveJson(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || '{}'));
+          const rawUser = parsed.user || parsed;
+          if (!rawUser || !rawUser.id) { showToast('올바른 세이브 파일이 아닙니다.'); return; }
+          const normalized = normalizeUser(rawUser, rawUser.id, false);
+          const accounts = loadAccounts();
+          accounts[normalized.id] = normalized;
+          saveAccounts(accounts);
+          localStorage.setItem(SESSION_KEY, normalized.id);
+          loginSuccess(normalized);
+          showToast('세이브를 복원했습니다!');
+        } catch {
+          showToast('JSON 파일을 읽는 중 오류가 발생했습니다.');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
     }
 
     function renderCodeModal() {
@@ -2456,7 +2529,7 @@
             u.party.push({ uid: 'l_' + p.id, catalogId: p.id, name: p.name, rarity: p.rarity, type: p.type, level: 1, mega: false, atk: p.baseAtk, hp: p.baseHp, maxHp: p.baseHp, color: p.color });
           }
         });
-        resultMsg = '전설 펫 5종 해금! (신등급은 코드 불가)';
+        resultMsg = '전설 펫 해금! (신등급은 코드 불가)';
       } else if (code === '마스터볼') {
         u.balls.master = (u.balls.master || 0) + 1;
         resultMsg = '마스터볼 1개 지급!';
@@ -2539,6 +2612,14 @@
       else if (e.key === 'ArrowLeft' || e.key === 'a') movePlayer(-1, 0);
       else if (e.key === 'ArrowRight' || e.key === 'd') movePlayer(1, 0);
       else if (e.key === ' ') { e.preventDefault(); interactNearby(); }
+    });
+
+    window.addEventListener('error', (e) => {
+      console.error('[PixelPetRPG Error]', e.error || e.message);
+      if (state.user) showToast('일시적인 오류가 발생했습니다. 콘솔을 확인해 주세요.');
+    });
+    window.addEventListener('unhandledrejection', (e) => {
+      console.error('[PixelPetRPG Promise]', e.reason);
     });
 
     (() => {
