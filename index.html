@@ -27,10 +27,10 @@
 </head>
 <body class="min-h-screen flex flex-col">
   <!-- 로그인 / 회원가입 -->
-  <section id="authScreen" class="relative z-40 pointer-events-auto min-h-screen flex items-center justify-center p-4">
-    <div class="w-full max-w-md pixel-hud-card p-6 space-y-5 pointer-events-auto">
+  <section id="authScreen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md pixel-hud-card p-6 space-y-5">
       <div class="text-center space-y-1">
-        <div class="inline-block px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold">1~50반 · 신등급 · 창조등급 이벤트</div>
+        <div class="inline-block px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold">1~50반 · 신등급 · 이벤트 보스전</div>
         <h1 class="text-2xl font-black tracking-tight text-white">픽셀 펫 RPG</h1>
         <p class="text-xs text-slate-400">아이디/비밀번호 저장 또는 게스트로 바로 시작하세요</p>
       </div>
@@ -81,7 +81,7 @@
       <div class="pixel-hud-card p-6 sm:p-8 text-center space-y-3">
         <p class="text-xs font-bold tracking-widest text-emerald-400 uppercase">PIXEL TRAINER WORLD</p>
         <h2 class="text-3xl sm:text-4xl font-black">무엇을 플레이할까요?</h2>
-        <p class="text-sm text-slate-400 max-w-xl mx-auto">1반부터 50반까지 순서대로 정복하고, 50반 클리어 시 신등급 1종을 선택하세요. 3신 모두 모으면 창조신 VS 3신 이벤트가 열립니다.</p>
+        <p class="text-sm text-slate-400 max-w-xl mx-auto">1반부터 50반까지 순서대로 정복하고, 50반 클리어 시 신등급 1종을 선택하세요. (나머지 2종은 추후 이벤트 해금)</p>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
         <button onclick="enterStoryMode()" class="btn-game pixel-hud-card p-6 text-left border-2 border-emerald-400/70 hover:border-emerald-300 space-y-2">
@@ -330,27 +330,25 @@
 
       { id: 'g001', name: '아르케온·창세', rarity: '신등급', type: '빛', baseAtk: 105, baseHp: 360, color: '#f472b6' },
       { id: 'g002', name: '네메시스·심판', rarity: '신등급', type: '어둠', baseAtk: 112, baseHp: 345, color: '#c084fc' },
-      { id: 'g003', name: '오메가·기원', rarity: '신등급', type: '전기', baseAtk: 108, baseHp: 355, color: '#38bdf8' },
-
-      { id: 'c001', name: '창조신', rarity: '창조등급', type: '빛', baseAtk: 220, baseHp: 720, color: '#fef08a' }
+      { id: 'g003', name: '오메가·기원', rarity: '신등급', type: '전기', baseAtk: 108, baseHp: 355, color: '#38bdf8' }
     ];
 
     const RARITY_COLOR = {
       '기본': '#94a3b8', '희귀': '#38bdf8', '초희귀': '#a855f7',
-      '신화': '#f43f5e', '플레티넘': '#2dd4bf', '전설': '#facc15',
-      '신등급': '#f472b6', '창조등급': '#fef08a'
+      '신화': '#f43f5e', '플레티넘': '#2dd4bf', '전설': '#facc15', '신등급': '#f472b6'
     };
     const RARITY_PRICE = {
       '기본': 120, '희귀': 280, '초희귀': 600, '신화': 1200, '플레티넘': 2400, '전설': 5000
     };
 
     const TRADE_PRICE_MULTIPLIERS = {
-      '기본': 1, '희귀': 3, '초희귀': 2, '신화': 3, '플레티넘': 6, '전설': 7
+      '기본': 1,
+      '희귀': 3,
+      '초희귀': 2,
+      '신화': 3,
+      '플레티넘': 6,
+      '전설': 7
     };
-
-    function isRestrictedRarity(rarity) {
-      return rarity === '신등급' || rarity === '창조등급';
-    }
 
     function getMarketPetPrice(rarity) {
       const base = RARITY_PRICE[rarity] || 120;
@@ -358,7 +356,7 @@
       return Math.max(1, Math.round(base * mult));
     }
 
-    // ==================== 속성 상성표 ====================
+    // ==================== 속성 상성표 (빛/돌 중립 1.0x, 악/어둠 정규화) ====================
     const TYPE_CHART = {
       '불':   { strong: ['풀', '얼음'], weak: ['불', '물'], immune: [] },
       '물':   { strong: ['불'], weak: ['물', '풀'], immune: [] },
@@ -410,11 +408,7 @@
       { id: 'skin_abyss', name: '어비스 로드', price: 2600, color: '#312e81' },
       { id: 'skin_ivory', name: '아이보리 아크', price: 3500, color: '#e2e8f0' },
       { id: 'skin_celestial', name: '셀레스티얼 신화', price: 5000, color: '#ec4899' },
-      { id: 'skin_kig', name: 'KIG', price: 100000, color: '#09090b' },
-      { id: 'skin_shadow_knight', name: '섀도우 나이트', price: 100000, color: '#1e1b4b' },
-      { id: 'skin_neon_cyber', name: '네온 사이버', price: 100000, color: '#06b6d4' },
-      { id: 'skin_golden_phoenix', name: '골든 피닉스', price: 100000, color: '#f59e0b' },
-      { id: 'skin_crystal_emperor', name: '크리스탈 제왕', price: 100000, color: '#38bdf8' }
+      { id: 'skin_kig', name: 'KIG', price: 100000, color: '#09090b' }
     ];
 
     const TRAILS = [
@@ -432,11 +426,7 @@
       { id: 'trail_aurora', name: '오로라 리본', price: 2800, color: '#2dd4bf' },
       { id: 'trail_solar', name: '솔라 플레어', price: 3600, color: '#f59e0b' },
       { id: 'trail_divine', name: '디바인 헤일로', price: 5000, color: '#fef08a' },
-      { id: 'trail_kig_trail', name: 'KIG트레일', price: 100000, color: '#facc15' },
-      { id: 'trail_blackhole', name: '블랙홀 궤적', price: 100000, color: '#6d28d9' },
-      { id: 'trail_galaxy', name: '은하수 별빛', price: 100000, color: '#38bdf8' },
-      { id: 'trail_hellfire', name: '지옥불 화염', price: 100000, color: '#ef4444' },
-      { id: 'trail_thunderstorm', name: '번개 폭풍', price: 100000, color: '#facc15' }
+      { id: 'trail_kig2', name: 'KIG2', price: 100000, color: '#facc15' }
     ];
 
     const VILLAGER_POOL = [
@@ -554,7 +544,7 @@
       if (!el) return;
       el.textContent = msg; el.classList.remove('hidden');
       clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => el.classList.add('hidden'), 2800);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 2600);
     }
 
     function setAuthMessage(msg) {
@@ -583,7 +573,6 @@
         classLevel: 1, unlockedClasses: [1], class50Cleared: false,
         godTierChosenId: null, bossDefeatedCount: 0, ghostHunterClearedCount: 0,
         ghostHunterCleared: false, godMonsterClaimed: false, ghostHunterRewardPetId: null,
-        godVsThreeGodsClears: 0, creationGodClaimed: false,
         megaStones: 1, levelCards: 2,
         balls: { normal: 5, hero: 2, pro: 1, master: 0 },
         party: [], battleRosterUids: [],
@@ -618,13 +607,9 @@
       u.ghostHunterCleared = Boolean(u.ghostHunterCleared || u.ghostHunterClearedCount >= 1);
       u.godMonsterClaimed = Boolean(u.godMonsterClaimed || u.ghostHunterRewardPetId);
       u.ghostHunterRewardPetId = u.ghostHunterRewardPetId || null;
-      u.godVsThreeGodsClears = Math.max(0, Number(u.godVsThreeGodsClears) || 0);
-      u.creationGodClaimed = Boolean(u.creationGodClaimed || u.party.some(p => p.catalogId === 'c001' || p.name === '창조신'));
       u.redeemedCodes = Array.isArray(raw && raw.redeemedCodes) ? raw.redeemedCodes : [];
       u.unlockedSkins = Array.isArray(raw && raw.unlockedSkins) && raw.unlockedSkins.length ? raw.unlockedSkins : ['skin_default'];
       u.unlockedTrails = Array.isArray(raw && raw.unlockedTrails) && raw.unlockedTrails.length ? raw.unlockedTrails : ['trail_none'];
-      u.unlockedTrails = Array.from(new Set(u.unlockedTrails.map(tid => tid === 'trail_kig2' ? 'trail_kig_trail' : tid)));
-      if (u.equippedTrail === 'trail_kig2') u.equippedTrail = 'trail_kig_trail';
       u.party.forEach((p, idx) => {
         if (!p.uid) p.uid = `pet_${idx}_${Date.now()}`;
         p.level = Math.max(1, Math.min(MAX_PET_LEVEL, Number(p.level) || 1));
@@ -638,23 +623,6 @@
         u.battleRosterUids = u.party.slice(0, 3).map(p => p.uid);
       }
       return u;
-    }
-
-    function hasAllThreeGodPets(u = state.user) {
-      if (!u || !Array.isArray(u.party)) return false;
-      const requiredIds = ['g001', 'g002', 'g003'];
-      return requiredIds.every(gid => {
-        const cat = PET_CATALOG.find(p => p.id === gid);
-        return u.party.some(p => p.catalogId === gid || (cat && p.name === cat.name));
-      });
-    }
-
-    function getOwnedThreeGodPetsCount(u = state.user) {
-      if (!u || !Array.isArray(u.party)) return 0;
-      return ['g001', 'g002', 'g003'].filter(gid => {
-        const cat = PET_CATALOG.find(p => p.id === gid);
-        return u.party.some(p => p.catalogId === gid || (cat && p.name === cat.name));
-      }).length;
     }
 
     function submitAuth() {
@@ -1079,7 +1047,7 @@
       `);
     }
 
-    // ==================== 이벤트 상자 & 도박 & 창조신 VS 3신 ====================
+    // ==================== 이벤트 상자 & 도박 ====================
     function runEventGamble() {
       const u = state.user;
       if (!u) return;
@@ -1117,93 +1085,12 @@
       showToast(lastGambleResultText);
     }
 
-    function getCreationBossData() {
-      const cat = PET_CATALOG.find(p => p.id === 'c001') || {
-        id: 'c001', name: '창조신', rarity: '창조등급', type: '빛', baseAtk: 220, baseHp: 720, color: '#fef08a'
-      };
-      const origAtk = cat.baseAtk + MAX_PET_LEVEL * 5;
-      const origHp = cat.baseHp + MAX_PET_LEVEL * 18;
-      const atk = origAtk * 2;
-      const hp = origHp * 2;
-      return {
-        catalogId: cat.id, name: '창조신', rarity: '창조등급', type: '빛',
-        level: MAX_PET_LEVEL, atk, hp, maxHp: hp, color: cat.color, isCreationBoss: true
-      };
-    }
-
-    function getThreeGodsEventTeam(u = state.user) {
-      if (!u || !Array.isArray(u.party)) return [];
-      const godIds = ['g001', 'g002', 'g003'];
-      const team = [];
-      for (const gid of godIds) {
-        const cat = PET_CATALOG.find(p => p.id === gid);
-        const found = u.party.find(p => p.catalogId === gid || (cat && p.name === cat.name));
-        if (!found) return [];
-        if (found.hp <= 0) found.hp = found.maxHp;
-        team.push(found);
-      }
-      return team;
-    }
-
-    function startCreationVsThreeGodsBattle() {
-      const u = state.user;
-      if (!hasAllThreeGodPets(u)) {
-        showToast(`신등급 3종을 모두 모아야 합니다! (${getOwnedThreeGodPetsCount(u)}/3)`);
-        return;
-      }
-      const godTeam = getThreeGodsEventTeam(u);
-      if (godTeam.length < 3) {
-        showToast('신등급 3마리 파티를 불러올 수 없습니다.');
-        return;
-      }
-      const bossPet = getCreationBossData();
-      closeModal(); stopWildEncounterTimer();
-      state.battle = {
-        mode: 'god_vs_3gods', isBoss: true, isExclusiveBoss: true, npcId: 'creation_god_event',
-        playerIdx: 0, enemyIdx: 0, battleTeam: godTeam, enemies: [bossPet]
-      };
-      state.view = 'battle';
-      document.getElementById('lobbyView').classList.add('hidden');
-      document.getElementById('worldView').classList.add('hidden');
-      document.getElementById('battleView').classList.remove('hidden');
-      document.getElementById('captureBtn').classList.add('hidden');
-      document.getElementById('battleHeader').textContent = `⚔️ 창조신 VS 3신 · 클리어 ${u.godVsThreeGodsClears}/3`;
-      document.getElementById('battleLogText').textContent = `창조신(2배 HP ${bossPet.maxHp} · 2배 ATK ${bossPet.atk})이(가) 강림했다!`;
-      setBattleButtonsLocked(false);
-      renderBattleSprites();
-    }
-
     function openEventBox() {
       const u = state.user;
       const godPets = PET_CATALOG.filter(p => p.rarity === '신등급');
       const missingGodPets = godPets.filter(gp => !u.party.some(p => p.name === gp.name || p.catalogId === gp.id));
       const ghostUnlocked = u.bossDefeatedCount >= 20 && u.class50Cleared;
       const canClaimGhostReward = (u.ghostHunterCleared || u.ghostHunterClearedCount >= 1) && !u.godMonsterClaimed;
-
-      const ownedThreeGods = hasAllThreeGodPets(u);
-      const ownedGodCount = getOwnedThreeGodPetsCount(u);
-      const creationBoss = getCreationBossData();
-      const creationOwned = u.party.some(p => p.catalogId === 'c001' || p.name === '창조신');
-
-      const creationVsThreeGodsCard = ownedThreeGods
-        ? `
-          <div class="pixel-hud-card p-4 space-y-3 border-yellow-300/80 bg-gradient-to-r from-amber-950/60 via-slate-900 to-fuchsia-950/60">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <div class="space-y-1">
-                <div class="text-base font-black text-yellow-200">⚔️ 창조신 VS 3신</div>
-                <div class="text-xs text-slate-200">내 신등급 3마리 출전 · 적: <strong>창조신</strong> Lv.100 (2배 HP ${creationBoss.maxHp} / 2배 ATK ${creationBoss.atk})</div>
-                <div class="text-xs font-bold text-amber-300">클리어 횟수: ${u.godVsThreeGodsClears} / 3 · 보상 상태: ${u.creationGodClaimed || creationOwned ? '창조신 획득 완료 ✅' : '3회 클리어 시 창조신 지급'}</div>
-              </div>
-              <button onclick="startCreationVsThreeGodsBattle()" class="btn-game px-4 py-2.5 rounded-xl bg-yellow-300 text-slate-950 font-black text-sm shrink-0">창조신 VS 3신 시작</button>
-            </div>
-          </div>
-        `
-        : `
-          <div class="pixel-hud-card p-4 space-y-1 border-yellow-500/30">
-            <div class="text-base font-black text-yellow-200/80">🔒 창조신 VS 3신</div>
-            <div class="text-xs text-slate-400">조건: 신등급 3종(아르케온·창세, 네메시스·심판, 오메가·기원) 모두 보유 · 현재 <strong class="text-pink-300">${ownedGodCount}/3</strong></div>
-          </div>
-        `;
 
       const archeonStats = getArcheonsBossData();
       const godSection = u.class50Cleared
@@ -1262,7 +1149,6 @@
         `;
 
       openModal('event', '🎪 이벤트', `
-        ${creationVsThreeGodsCard}
         <div class="pixel-hud-card p-4 space-y-3 border-emerald-400/60">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -1819,7 +1705,7 @@
           return;
         }
         if (state.player.y <= 7 && state.player.x >= 11 && state.player.x <= 15) {
-          openDialogueModal('거래점', '희귀도별 펫 구매와 내 펫 판매(85%)를 진행할까요? (신등급·창조등급 제외)', [
+          openDialogueModal('거래점', '희귀도별 펫 구매와 내 펫 판매(85%)를 진행할까요? (신등급 제외)', [
             { label: '거래점 열기', action: 'closeModal(); openTradeModal();' },
             { label: '취소', action: 'closeModal()' }
           ]);
@@ -1973,8 +1859,8 @@
       state.trails.forEach(tr => {
         ctx.save();
         ctx.globalAlpha = Math.max(0.2, tr.life / 7);
-        const tx = tr.x * cw + 6, ty = tr.y * ch + 6, tw = cw - 12, th = ch - 12;
-        if (tr.id === 'trail_kig_trail' || tr.id === 'trail_kig2') {
+        if (tr.id === 'trail_kig2') {
+          const tx = tr.x * cw + 6, ty = tr.y * ch + 6, tw = cw - 12, th = ch - 12;
           ctx.fillStyle = '#09090b'; ctx.fillRect(tx, ty, tw, th);
           ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2; ctx.strokeRect(tx, ty, tw, th);
           ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 2;
@@ -1982,6 +1868,9 @@
           ctx.moveTo(tx + 4, ty + th * 0.65); ctx.lineTo(tx + tw * 0.45, ty + th * 0.25);
           ctx.lineTo(tx + tw * 0.55, ty + th * 0.58); ctx.lineTo(tx + tw - 4, ty + th * 0.2);
           ctx.stroke();
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(tx + tw * 0.22, ty + th * 0.2, 4, 4);
+          ctx.fillRect(tx + tw * 0.72, ty + th * 0.72, 4, 4);
         } else {
           ctx.fillStyle = tr.color;
           ctx.fillRect(tr.x * cw + 12, tr.y * ch + 12, cw - 24, ch - 24);
@@ -1990,29 +1879,31 @@
       });
 
       const skin = SKINS.find(s => s.id === state.user.equippedSkin);
-      const isRoyalSkin = ['skin_legend', 'skin_kig', 'skin_shadow_knight', 'skin_neon_cyber', 'skin_golden_phoenix', 'skin_crystal_emperor'].includes(state.user.equippedSkin);
       drawHumanSprite(ctx, state.player.x * cw, state.player.y * ch, cw, ch, {
         skinId: skin ? skin.id : 'skin_default',
         shirt: skin ? skin.color : '#2563eb', hair: '#3b2314', pants: '#1e3a8a',
-        crown: isRoyalSkin, label: state.user.nick, labelColor: '#ffffff'
+        crown: state.user.equippedSkin === 'skin_legend' || state.user.equippedSkin === 'skin_kig',
+        label: state.user.nick, labelColor: state.user.equippedSkin === 'skin_kig' ? '#fde047' : '#ffffff'
       });
     }
 
     function drawHumanSprite(ctx, px, py, cw, ch, opts = {}) {
-      const sid = opts.skinId || '';
-      const isKig = sid === 'skin_kig';
-      const isShadow = sid === 'skin_shadow_knight';
-      const isNeon = sid === 'skin_neon_cyber';
-      const isPhoenix = sid === 'skin_golden_phoenix';
-      const isCrystal = sid === 'skin_crystal_emperor';
-      const isPremium = isKig || isShadow || isNeon || isPhoenix || isCrystal;
-
-      const outline = isKig ? '#facc15' : (isShadow ? '#a855f7' : (isNeon ? '#22d3ee' : (isPhoenix ? '#fb923c' : (isCrystal ? '#bae6fd' : '#090b12'))));
+      const isKig = opts.skinId === 'skin_kig';
+      const outline = isKig ? '#facc15' : '#090b12';
       const skinTone = '#fed7aa';
       const shirt = isKig ? '#09090b' : (opts.shirt || '#2563eb');
-      const hair = isKig ? '#18181b' : (isShadow ? '#312e81' : (isNeon ? '#ec4899' : (isPhoenix ? '#b91c1c' : (isCrystal ? '#e0f2fe' : (opts.hair || '#3b2314')))));
-      const pants = isKig ? '#09090b' : (isShadow ? '#0f172a' : (isNeon ? '#164e63' : (isPhoenix ? '#7c2d12' : (isCrystal ? '#0369a1' : (opts.pants || '#1e293b')))));
+      const hair = isKig ? '#18181b' : (opts.hair || '#3b2314');
+      const pants = isKig ? '#09090b' : (opts.pants || '#1e293b');
       const cx = px + cw * 0.5, u = Math.max(2, Math.floor(Math.min(cw, ch) / 14));
+
+      if (isKig) {
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.28)';
+        ctx.fillRect(cx - u * 6.0, py + ch - u * 11.5, u * 12.0, u * 10.5);
+        ctx.fillStyle = '#18181b';
+        ctx.fillRect(cx - u * 5.4, py + ch - u * 9.8, u * 10.8, u * 7.8);
+        ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = Math.max(1, Math.floor(u * 0.6));
+        ctx.strokeRect(cx - u * 5.4, py + ch - u * 9.8, u * 10.8, u * 7.8);
+      }
 
       ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.fillRect(cx - u * 3.5, py + ch - u * 1.4, u * 7, u * 1.2);
       ctx.fillStyle = outline;
@@ -2035,6 +1926,14 @@
       ctx.fillStyle = outline; ctx.fillRect(cx - u * 3.5, py + ch - u * 8.6, u * 7.0, u * 4.5);
       ctx.fillStyle = shirt; ctx.fillRect(cx - u * 2.8, py + ch - u * 8.0, u * 5.6, u * 3.4);
 
+      if (isKig) {
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(cx - u * 5.4, py + ch - u * 9.0, u * 2.2, u * 1.6);
+        ctx.fillRect(cx + u * 3.2, py + ch - u * 9.0, u * 2.2, u * 1.6);
+        ctx.fillStyle = '#22d3ee';
+        ctx.fillRect(cx - u * 0.9, py + ch - u * 7.2, u * 1.8, u * 1.8);
+      }
+
       ctx.fillStyle = outline; ctx.fillRect(cx - u * 3.8, py + ch - u * 13.4, u * 7.6, u * 5.3);
       ctx.fillStyle = skinTone; ctx.fillRect(cx - u * 3.1, py + ch - u * 12.1, u * 6.2, u * 3.5);
 
@@ -2043,16 +1942,23 @@
       ctx.fillRect(cx - u * 3.3, py + ch - u * 11.8, u * 1.1, u * 2.4);
       ctx.fillRect(cx + u * 2.2, py + ch - u * 11.8, u * 1.1, u * 2.4);
 
-      ctx.fillStyle = '#0f172a';
+      ctx.fillStyle = isKig ? '#22d3ee' : '#0f172a';
       ctx.fillRect(cx - u * 1.9, py + ch - u * 10.6, u * 1.1, u * 1.3);
       ctx.fillRect(cx + u * 0.8, py + ch - u * 10.6, u * 1.1, u * 1.3);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(cx - u * 1.9, py + ch - u * 10.6, u * 0.5, u * 0.5);
+      ctx.fillRect(cx + u * 0.8, py + ch - u * 10.6, u * 0.5, u * 0.5);
 
-      if (opts.crown || isPremium) {
+      if (opts.crown || isKig) {
         ctx.fillStyle = '#facc15';
         ctx.fillRect(cx - u * 3.2, py + ch - u * 14.8, u * 6.4, u * 1.5);
         ctx.fillRect(cx - u * 2.6, py + ch - u * 15.8, u * 1.3, u * 1.2);
         ctx.fillRect(cx - u * 0.6, py + ch - u * 16.2, u * 1.2, u * 1.5);
         ctx.fillRect(cx + u * 1.3, py + ch - u * 15.8, u * 1.3, u * 1.2);
+        if (isKig) {
+          ctx.fillStyle = '#22d3ee';
+          ctx.fillRect(cx - u * 0.4, py + ch - u * 14.6, u * 0.8, u * 0.9);
+        }
       }
 
       if (opts.label) {
@@ -2085,7 +1991,6 @@
         '얼음': { main: '#06b6d4', light: '#cffafe', dark: '#164e63', accent: '#67e8f9', core: '#ecfeff' }
       };
       const base = palettes[normType] || palettes['풀'];
-      if (rarity === '창조등급') return { main: '#fef08a', light: '#ffffff', dark: '#78350f', accent: '#f472b6', core: '#38bdf8' };
       if (rarity === '보스전용') return { main: '#991b1b', light: '#f87171', dark: '#450a0a', accent: '#facc15', core: '#fef08a' };
       if (rarity === '신등급') return { main: '#db2777', light: '#f9a8d4', dark: '#4c0519', accent: '#38bdf8', core: '#fef08a' };
       if (rarity === '전설') return { ...base, accent: '#facc15', core: '#fef9c3' };
@@ -2143,27 +2048,6 @@
         }
         for (const [x, y, w, h, fill] of blocks) px(x, y, w, h, fill);
       };
-
-      if (rarity === '창조등급' || petName === '창조신' || catalogId === 'c001') {
-        // 황금/프리즘 후광 & 오라
-        px(2, 1, 20, 1, '#fef08a');
-        px(1, 3, 2, 16, '#38bdf8');
-        px(21, 3, 2, 16, '#f472b6');
-        px(4, 20, 16, 1, '#fde047');
-        drawOutlinedBlocks([
-          [5, 0, 14, 2, '#fef08a'],
-          [1, 6, 4, 9, '#f59e0b'],
-          [19, 6, 4, 9, '#f59e0b'],
-          [6, 4, 12, 13, '#fef08a'],
-          [8, 17, 3, 4, '#d97706'],
-          [13, 17, 3, 4, '#d97706']
-        ]);
-        px(9, 12, 6, 4, '#38bdf8');
-        px(11, 13, 2, 2, '#ffffff');
-        px(7, 8, 4, 2, '#ffffff'); px(13, 8, 4, 2, '#ffffff');
-        px(8, 8, 2, 2, '#db2777'); px(14, 8, 2, 2, '#db2777');
-        ctx.restore(); return;
-      }
 
       if (rarity === '보스전용' || petName === '보스') {
         drawOutlinedBlocks([
@@ -2327,34 +2211,11 @@
           log += ` · 다음 상대 ${b.enemies[b.enemyIdx].name} 등장!`;
         } else {
           state.user.wins += 1;
-          const reward = b.mode === 'wild' ? 12 : (b.mode === 'god_vs_3gods' ? 3000 : (b.mode === 'archeon_event' ? 2000 : (b.mode === 'ghost_hunter' ? 500 : (b.isBoss ? 100 : (b.isVillager ? 30 : 50)))));
+          const reward = b.mode === 'wild' ? 12 : (b.mode === 'archeon_event' ? 2000 : (b.mode === 'ghost_hunter' ? 500 : (b.isBoss ? 100 : (b.isVillager ? 30 : 50))));
           addCoins(reward);
           playSfx('win');
 
-          if (b.mode === 'god_vs_3gods') {
-            state.user.godVsThreeGodsClears = (Number(state.user.godVsThreeGodsClears) || 0) + 1;
-            const clears = state.user.godVsThreeGodsClears;
-            let rewardText = '';
-            if (clears >= 3 && !state.user.creationGodClaimed) {
-              const creationCat = PET_CATALOG.find(p => p.id === 'c001') || {
-                id: 'c001', name: '창조신', rarity: '창조등급', type: '빛', baseAtk: 220, baseHp: 720, color: '#fef08a'
-              };
-              const alreadyOwned = state.user.party.some(p => p.catalogId === 'c001' || p.name === '창조신');
-              if (!alreadyOwned) {
-                state.user.party.push({
-                  uid: 'creation_c001_' + Date.now(), catalogId: creationCat.id, name: creationCat.name,
-                  rarity: creationCat.rarity, type: creationCat.type, level: 1, mega: false,
-                  atk: creationCat.baseAtk, hp: creationCat.baseHp, maxHp: creationCat.baseHp, color: creationCat.color
-                });
-              }
-              state.user.creationGodClaimed = true;
-              rewardText = ' · 🌟 3회 클리어 달성! 창조등급 [창조신] 획득!';
-              showToast('🎉 창조신 VS 3신 3회 클리어! 창조신을 획득했습니다!');
-            } else {
-              rewardText = ` · 클리어 ${clears}/3`;
-            }
-            log += ` · 창조신 격파! +${reward} 코인${rewardText}`;
-          } else if (b.mode === 'archeon_event') {
+          if (b.mode === 'archeon_event') {
             const rewardText = grantArcheonsEventReward();
             log += ` · 보스 전용 아르케온·창세 격파! +${reward} 코인${rewardText} (남은 HP 유지)`;
           } else if (b.mode === 'ghost_hunter') {
@@ -2481,6 +2342,7 @@
       const bossAtkMult = (1 + (cls - 1) * 0.12 + 0.35) * (isGrandEmperor ? grandEmperorWeakMult : 1);
       const bossHpMult = (1 + (cls - 1) * 0.15 + 0.45) * (isGrandEmperor ? grandEmperorWeakMult : 1);
 
+      // 일반 펫 기준 통일: 병사·반장·왕·황제·마을 주민 모두 1.0x 기본 스탯 사용, 50반 대황제는 8배 약화 배율 적용
       const atkMult = isGrandEmperor ? bossAtkMult : 1.0;
       const hpMult = isGrandEmperor ? bossHpMult : 1.0;
 
@@ -3140,7 +3002,7 @@
       }).join('') || '<p class="text-sm text-slate-400">보유한 펫이 없습니다.</p>';
 
       const dexHtml = PET_CATALOG.map(c => {
-        const has = u.party.some(p => p.name === c.name || p.catalogId === c.id);
+        const has = u.party.some(p => p.name === c.name);
         return `<div class="p-2 rounded-lg border ${has ? 'bg-slate-800 border-emerald-500/40' : 'bg-slate-950 border-slate-800 opacity-45'} text-xs font-bold truncate">${c.name} <span style="color:${RARITY_COLOR[c.rarity]}">(${c.rarity})</span></div>`;
       }).join('');
 
@@ -3173,7 +3035,7 @@
 
     function openTradeModal() {
       const u = state.user;
-      const tradableCatalog = PET_CATALOG.filter(p => !isRestrictedRarity(p.rarity));
+      const tradableCatalog = PET_CATALOG.filter(p => p.rarity !== '신등급');
       const firstPet = tradableCatalog[0];
 
       const buyRows = tradableCatalog.map(cat => {
@@ -3185,13 +3047,13 @@
       }).join('');
 
       const sellRows = u.party.map((p, i) => {
-        if (isRestrictedRarity(p.rarity)) return '';
+        if (p.rarity === '신등급') return '';
         const sellPrice = Math.round(getMarketPetPrice(p.rarity) * 0.85);
         return `<button onclick="sellTradePet(${i})" class="p-2.5 rounded-xl bg-slate-800 flex justify-between items-center text-sm">
           <span class="font-bold">${p.name} (Lv.${p.level})</span>
           <span class="text-emerald-300 font-black">판매 +${sellPrice.toLocaleString()}</span>
         </button>`;
-      }).filter(Boolean).join('') || '<p class="text-xs text-slate-400">판매 가능한 펫이 없습니다. (신등급·창조등급 판매 불가)</p>';
+      }).filter(Boolean).join('') || '<p class="text-xs text-slate-400">판매 가능한 펫이 없습니다. (신등급 판매 불가)</p>';
 
       openModal('trade', `🛒 거래점 · ${tradableCatalog.length}종 (판매 85% · 등급별 배율 적용)`, `
         <div class="pixel-hud-card p-3 flex flex-col sm:flex-row items-center justify-between gap-3">
@@ -3208,7 +3070,7 @@
     }
 
     function previewTradePet(petId) {
-      const cat = PET_CATALOG.find(p => p.id === petId && !isRestrictedRarity(p.rarity));
+      const cat = PET_CATALOG.find(p => p.id === petId && p.rarity !== '신등급');
       if (!cat) return;
       const price = getMarketPetPrice(cat.rarity);
       document.getElementById('tradePreviewMeta').innerHTML = `
@@ -3224,8 +3086,8 @@
     }
 
     function buyTradePet(petId) {
-      const base = PET_CATALOG.find(p => p.id === petId && !isRestrictedRarity(p.rarity));
-      if (!base) { showToast('신등급·창조등급 펫은 구매할 수 없습니다.'); return; }
+      const base = PET_CATALOG.find(p => p.id === petId && p.rarity !== '신등급');
+      if (!base) { showToast('신등급 펫은 구매할 수 없습니다.'); return; }
       const price = getMarketPetPrice(base.rarity);
       if (!spendCoins(price, state.user)) { showToast('코인이 부족합니다.'); return; }
       const uid = 'u_' + Date.now();
@@ -3239,7 +3101,7 @@
 
     function sellTradePet(i) {
       const p = state.user.party[i];
-      if (!p || isRestrictedRarity(p.rarity)) { showToast('신등급·창조등급 펫은 판매할 수 없습니다.'); return; }
+      if (!p || p.rarity === '신등급') { showToast('신등급 펫은 판매할 수 없습니다.'); return; }
       if (state.user.party.length <= 1) { showToast('최소 1마리는 남겨야 합니다.'); return; }
       const price = Math.round(getMarketPetPrice(p.rarity) * 0.85);
       state.user.party.splice(i, 1);
@@ -3274,10 +3136,10 @@
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-44 overflow-y-auto">
           ${SKINS.map(s => {
             const own = u.unlockedSkins.includes(s.id), eq = u.equippedSkin === s.id;
-            const isPremium = s.price >= 100000;
-            return `<button onclick="previewShopSkin('${s.id}')" class="p-2 rounded-xl text-left text-xs border ${isPremium ? 'bg-zinc-950 border-amber-400' : (eq ? 'bg-slate-800 border-emerald-400' : 'bg-slate-800 border-slate-700')}">
-              <div class="font-black truncate ${isPremium ? 'text-amber-300' : ''}">${isPremium ? '👑 ' : ''}${s.name}</div>
-              <div class="${isPremium ? 'text-cyan-300' : 'text-amber-300'}">${eq ? '장착중' : (own ? '보유중' : s.price.toLocaleString() + ' 코인')}</div>
+            const isKig = s.id === 'skin_kig';
+            return `<button onclick="previewShopSkin('${s.id}')" class="p-2 rounded-xl text-left text-xs border ${isKig ? 'bg-zinc-950 border-amber-400' : (eq ? 'bg-slate-800 border-emerald-400' : 'bg-slate-800 border-slate-700')}">
+              <div class="font-black truncate ${isKig ? 'text-amber-300' : ''}">${isKig ? '👑 ' : ''}${s.name}</div>
+              <div class="${isKig ? 'text-cyan-300' : 'text-amber-300'}">${eq ? '장착중' : (own ? '보유중' : s.price.toLocaleString() + ' 코인')}</div>
             </button>`;
           }).join('')}
         </div>
@@ -3291,9 +3153,9 @@
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-44 overflow-y-auto">
           ${TRAILS.map(t => {
             const own = u.unlockedTrails.includes(t.id), eq = u.equippedTrail === t.id;
-            const isPremiumTrail = t.price >= 100000;
-            return `<button onclick="previewShopTrail('${t.id}')" class="p-2 rounded-xl text-left text-xs border ${isPremiumTrail ? 'bg-zinc-950 border-cyan-400' : (eq ? 'bg-slate-800 border-emerald-400' : 'bg-slate-800 border-slate-700')}">
-              <div class="font-black truncate ${isPremiumTrail ? 'text-cyan-300' : ''}">${isPremiumTrail ? '⚡ ' : ''}${t.name}</div>
+            const isKig2 = t.id === 'trail_kig2';
+            return `<button onclick="previewShopTrail('${t.id}')" class="p-2 rounded-xl text-left text-xs border ${isKig2 ? 'bg-zinc-950 border-cyan-400' : (eq ? 'bg-slate-800 border-emerald-400' : 'bg-slate-800 border-slate-700')}">
+              <div class="font-black truncate ${isKig2 ? 'text-cyan-300' : ''}">${isKig2 ? '⚡ ' : ''}${t.name}</div>
               <div class="text-amber-300">${eq ? '장착중' : (own ? '보유중' : t.price.toLocaleString() + ' 코인')}</div>
             </button>`;
           }).join('')}
@@ -3306,9 +3168,8 @@
     function previewShopSkin(skinId) {
       const u = state.user, skin = SKINS.find(s => s.id === skinId);
       const own = u.unlockedSkins.includes(skin.id), eq = u.equippedSkin === skin.id;
-      const isPremium = skin.price >= 100000;
       document.getElementById('skinPreviewMeta').innerHTML = `
-        <div class="text-base font-black ${isPremium ? 'text-amber-300' : 'text-white'}">${isPremium ? '👑 ' : ''}${skin.name}</div>
+        <div class="text-base font-black ${skin.id === 'skin_kig' ? 'text-amber-300' : 'text-white'}">${skin.id === 'skin_kig' ? '👑 ' : ''}${skin.name}</div>
         <div class="text-xs font-bold text-amber-300">${eq ? '현재 장착 중' : (own ? '보유 중' : skin.price.toLocaleString() + ' 코인')}</div>
       `;
       const btn = document.getElementById('skinActionBtn');
@@ -3318,16 +3179,15 @@
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       drawHumanSprite(ctx, 10, 8, canvas.width - 20, canvas.height - 14, {
         skinId: skin.id, shirt: skin.color, hair: '#3b2314', pants: '#1e3a8a',
-        crown: skin.id === 'skin_legend' || isPremium
+        crown: skin.id === 'skin_legend' || skin.id === 'skin_kig'
       });
     }
 
     function previewShopTrail(trailId) {
       const u = state.user, trail = TRAILS.find(t => t.id === trailId);
       const own = u.unlockedTrails.includes(trail.id), eq = u.equippedTrail === trail.id;
-      const isPremiumTrail = trail.price >= 100000;
       document.getElementById('trailPreviewMeta').innerHTML = `
-        <div class="text-base font-black ${isPremiumTrail ? 'text-cyan-300' : 'text-white'}">${isPremiumTrail ? '⚡ ' : ''}${trail.name}</div>
+        <div class="text-base font-black ${trail.id === 'trail_kig2' ? 'text-cyan-300' : 'text-white'}">${trail.id === 'trail_kig2' ? '⚡ ' : ''}${trail.name}</div>
         <div class="text-xs font-bold text-amber-300">${eq ? '현재 장착 중' : (own ? '보유 중' : trail.price.toLocaleString() + ' 코인')}</div>
       `;
       const btn = document.getElementById('trailActionBtn');
@@ -3344,16 +3204,26 @@
         for (let i = 5; i >= 1; i--) {
           ctx.save();
           ctx.globalAlpha = Math.max(0.14, 0.88 - i * 0.14);
-          const rx = headX - i * 18 + 6, ry = 24;
-          ctx.fillStyle = trail.color; ctx.fillRect(rx + 2, ry + 4, 24, 24);
+          if (trail.id === 'trail_kig2') {
+            const rx = headX - i * 18 + 6, ry = 24;
+            ctx.fillStyle = '#09090b'; ctx.fillRect(rx, ry, 24, 28);
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2; ctx.strokeRect(rx, ry, 24, 28);
+            ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(rx + 3, ry + 18); ctx.lineTo(rx + 10, ry + 8);
+            ctx.lineTo(rx + 14, ry + 16); ctx.lineTo(rx + 21, ry + 6);
+            ctx.stroke();
+            ctx.fillStyle = '#fef08a'; ctx.fillRect(rx + 5, ry + 4, 3, 3);
+          } else {
+            ctx.fillStyle = trail.color; ctx.fillRect(headX - i * 18 + 8, 28, 24, 24);
+          }
           ctx.restore();
         }
         const skin = SKINS.find(s => s.id === u.equippedSkin);
-        const isPremiumSkin = ['skin_legend', 'skin_kig', 'skin_shadow_knight', 'skin_neon_cyber', 'skin_golden_phoenix', 'skin_crystal_emperor'].includes(u.equippedSkin);
         drawHumanSprite(ctx, headX, 8, 44, 58, {
           skinId: skin ? skin.id : 'skin_default',
           shirt: skin ? skin.color : '#2563eb', hair: '#3b2314', pants: '#1e3a8a',
-          crown: isPremiumSkin
+          crown: u.equippedSkin === 'skin_legend' || u.equippedSkin === 'skin_kig'
         });
         step++;
       };
@@ -3478,102 +3348,158 @@
       const usedCodes = Array.isArray(state.user?.redeemedCodes) ? state.user.redeemedCodes : [];
       const usedHtml = usedCodes.length
         ? `<div class="text-xs text-slate-400">사용한 코드: <span class="text-slate-200 font-bold">${usedCodes.join(', ')}</span></div>`
-        : `<div class="text-xs text-slate-500">아직 사용한 코드가 없습니다. (계정당 1회 제한 · 신등급/창조등급은 코드 불가)</div>`;
+        : `<div class="text-xs text-slate-500">아직 사용한 코드가 없습니다. (계정당 1회 제한 · 보스전은 이벤트 상자로 이동)</div>`;
       document.getElementById('modalTitle').textContent = '🎟️ 코드 입력';
       document.getElementById('modalBody').innerHTML = `
         <input id="codeInput" onkeydown="if(event.key==='Enter') redeemCode()" class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700" placeholder="코드를 입력하세요" />
         <button onclick="redeemCode()" class="w-full py-3 rounded-xl bg-fuchsia-500 text-white font-black">확인</button>
+        <div id="codeMsg" class="text-sm font-bold text-amber-300"></div>
         ${usedHtml}
       `;
     }
 
     function redeemCode() {
-      const code = document.getElementById('codeInput').value.trim();
+      const VALID_CODES = new Set([
+        '최규호바보', '최규동', '흥칫뿡', 'HACKERPLAYER',
+        '제작자의아이템', '마스터볼', '생일선물', '무한카드'
+      ]);
+      const inputEl = document.getElementById('codeInput');
+      const code = (inputEl ? inputEl.value : '').trim();
       const u = state.user;
-      if (!code) { showToast('코드를 입력하세요.'); return; }
-      if (u.redeemedCodes.includes(code)) { showToast('이미 사용한 코드입니다.'); return; }
+      const msgEl = document.getElementById('codeMsg');
+      if (!u || !msgEl) return;
+      if (!code) { msgEl.textContent = '코드를 입력하세요.'; return; }
+      if (!Array.isArray(u.redeemedCodes)) u.redeemedCodes = [];
+      if (u.redeemedCodes.includes(code)) {
+        msgEl.textContent = '이미 사용한 코드입니다. 계정당 1회만 사용할 수 있습니다.';
+        return;
+      }
+      if (!VALID_CODES.has(code)) { msgEl.textContent = '코드 없음'; return; }
 
-      if (code === 'HACKERPLAYER') {
-        u.infiniteCoins = true; u.coins = 999999999; u.megaStones += 99; u.levelCards += 99;
-        u.balls.normal += 99; u.balls.hero += 99; u.balls.pro += 99; u.balls.master += 99;
-        u.unlockedClasses = Array.from({ length: MAX_CLASS }, (_, i) => i + 1);
-        u.classLevel = MAX_CLASS;
-        PET_CATALOG.filter(p => !isRestrictedRarity(p.rarity)).forEach((c, idx) => {
-          if (!u.party.some(p => p.name === c.name)) {
-            const uid = 'code_' + c.id + '_' + idx + '_' + Date.now();
-            u.party.push({ uid, catalogId: c.id, name: c.name, rarity: c.rarity, type: c.type, level: 1, mega: false, atk: c.baseAtk, hp: c.baseHp, maxHp: c.baseHp, color: c.color });
-            if (u.battleRosterUids.length < 3) u.battleRosterUids.push(uid);
+      let resultMsg = '';
+      if (code === '무한카드') {
+        u.infiniteCoins = true;
+        resultMsg = '✨ 무한카드 적용! 이제 코인이 ∞ (무한)입니다!';
+      } else if (code === '최규호바보') { addCoins(150); resultMsg = '코인 150개 지급!'; }
+      else if (code === '최규동') { addCoins(200); resultMsg = '코인 200개 지급!'; }
+      else if (code === '흥칫뿡') {
+        addCoins(10000);
+        u.unlockedSkins = SKINS.map(s => s.id);
+        u.unlockedTrails = TRAILS.map(t => t.id);
+        resultMsg = '코인 10000개 + 모든 스킨/트레일 해금!';
+      } else if (code === 'HACKERPLAYER') {
+        PET_CATALOG.filter(p => p.rarity !== '전설' && p.rarity !== '신등급').forEach(p => {
+          if (!u.party.some(x => x.name === p.name)) {
+            u.party.push({ uid: 'c_' + p.id, catalogId: p.id, name: p.name, rarity: p.rarity, type: p.type, level: 1, mega: false, atk: p.baseAtk, hp: p.baseHp, maxHp: p.baseHp, color: p.color });
           }
         });
-        u.redeemedCodes.push(code); saveUser(); syncHud(); closeModal(); playSfx('buy');
-        showToast('해커 모드 활성화! (무한코인·전반해금·신등급/창조등급 제외 도감)'); return;
+        resultMsg = '전설·신등급 제외 모든 펫 해금!';
+      } else if (code === '제작자의아이템') {
+        PET_CATALOG.filter(p => p.rarity === '전설').forEach(p => {
+          if (!u.party.some(x => x.name === p.name)) {
+            u.party.push({ uid: 'l_' + p.id, catalogId: p.id, name: p.name, rarity: p.rarity, type: p.type, level: 1, mega: false, atk: p.baseAtk, hp: p.baseHp, maxHp: p.baseHp, color: p.color });
+          }
+        });
+        resultMsg = '전설 펫 해금! (신등급은 코드 불가)';
+      } else if (code === '마스터볼') {
+        u.balls.master = (u.balls.master || 0) + 1;
+        resultMsg = '마스터볼 1개 지급!';
+      } else if (code === '생일선물') {
+        PET_CATALOG.filter(p => p.rarity !== '신등급').forEach(p => {
+          if (!u.party.some(x => x.name === p.name)) {
+            u.party.push({ uid: 'b_' + p.id, catalogId: p.id, name: p.name, rarity: p.rarity, type: p.type, level: 1, mega: false, atk: p.baseAtk, hp: p.baseHp, maxHp: p.baseHp, color: p.color });
+          }
+        });
+        u.unlockedSkins = SKINS.map(s => s.id);
+        u.unlockedTrails = TRAILS.map(t => t.id);
+        u.balls.normal = (u.balls.normal || 0) + 100;
+        u.balls.hero = (u.balls.hero || 0) + 100;
+        u.balls.pro = (u.balls.pro || 0) + 100;
+        u.balls.master = (u.balls.master || 0) + 100;
+        u.party.forEach(p => {
+          const lvDelta = Math.max(0, MAX_PET_LEVEL - (Number(p.level) || 1));
+          p.level = MAX_PET_LEVEL;
+          p.atk = (Number(p.atk) || 20) + lvDelta * 5;
+          p.maxHp = (Number(p.maxHp) || 70) + lvDelta * 15;
+          if (!p.mega) { p.mega = true; p.atk = Math.round(p.atk * 1.4); p.maxHp = Math.round(p.maxHp * 1.4); }
+          p.hp = p.maxHp;
+        });
+        resultMsg = '생일선물 지급 완료! (신등급 제외 전 펫·스킨·트레일, 볼 각 +100개, 메가진화 & Lv.100)';
       }
-      if (code === '제작자의아이템') {
-        const legend = PET_CATALOG.find(p => p.rarity === '전설') || PET_CATALOG[0];
-        const uid = 'maker_' + Date.now();
-        u.party.push({ uid, catalogId: legend.id, name: legend.name, rarity: legend.rarity, type: legend.type, level: 1, mega: false, atk: legend.baseAtk, hp: legend.baseHp, maxHp: legend.baseHp, color: legend.color });
-        if (u.battleRosterUids.length < 3) u.battleRosterUids.push(uid);
-        addCoins(10000); u.redeemedCodes.push(code); saveUser(); syncHud(); closeModal(); playSfx('buy');
-        showToast(`제작자의 아이템 지급! ${legend.name} + 10000 코인`); return;
-      }
-      if (code === '생일선물') {
-        const pool = PET_CATALOG.filter(p => p.rarity === '전설' && !isRestrictedRarity(p.rarity));
-        const pick = pool[Math.floor(Math.random() * pool.length)];
-        const uid = 'bday_' + Date.now();
-        u.party.push({ uid, catalogId: pick.id, name: pick.name, rarity: pick.rarity, type: pick.type, level: 1, mega: false, atk: pick.baseAtk, hp: pick.baseHp, maxHp: pick.baseHp, color: pick.color });
-        if (u.battleRosterUids.length < 3) u.battleRosterUids.push(uid);
-        addCoins(2000); u.redeemedCodes.push(code); saveUser(); syncHud(); closeModal(); playSfx('buy');
-        showToast(`생일선물 지급! 전설 ${pick.name} + 2000 코인`); return;
-      }
-      if (code === 'KIG') {
-        if (!u.unlockedSkins.includes('skin_kig')) u.unlockedSkins.push('skin_kig');
-        if (!u.unlockedTrails.includes('trail_kig_trail')) u.unlockedTrails.push('trail_kig_trail');
-        u.equippedSkin = 'skin_kig'; u.equippedTrail = 'trail_kig_trail';
-        u.redeemedCodes.push(code); saveUser(); syncHud(); closeModal(); drawMap(); playSfx('buy');
-        showToast('KIG 스킨 & KIG트레일 장착 완료!'); return;
-      }
-      showToast('올바르지 않은 코드입니다.');
+
+      u.redeemedCodes.push(code);
+      saveUser(); syncHud(); renderCodeModal();
+      const nextMsgEl = document.getElementById('codeMsg');
+      if (nextMsgEl) nextMsgEl.textContent = resultMsg;
+      playSfx('buy');
     }
 
     function renderPvpModal() {
+      const u = state.user;
       const code = state.pvp.roomCode || generateRoomCode();
-      const canCreate = canAfford(PVP_ROOM_FEE);
-      document.getElementById('modalTitle').textContent = '🌐 1대1 친구 대전 (실시간 P2P)';
+      const hasActivePeer = Boolean(state.pvp.peer);
+      const feeLabel = hasInfiniteCoins(u) ? '무료 (∞)' : `${PVP_ROOM_FEE} 코인`;
+      document.getElementById('modalTitle').textContent = '⚔️ 1대1 친구 대전 (방 만들기 · 입장)';
       document.getElementById('modalBody').innerHTML = `
-        <div class="pixel-hud-card p-3 flex flex-wrap items-center justify-between gap-2">
-          <span class="text-xs text-slate-300 font-bold">연결 상태: <span id="pvpStatusText" class="text-sky-300">${state.pvp.status}</span></span>
-          <span class="text-xs text-amber-300 font-bold">방 생성 비용: ${hasInfiniteCoins() ? '무료(∞)' : '500 코인'}</span>
+        <div class="pixel-hud-card p-3 flex items-center justify-between gap-2">
+          <span class="text-xs text-slate-300 font-bold">매칭 상태 · 보유 코인: <span class="text-amber-300">${formatCoins(u)}</span></span>
+          <span id="pvpStatusText" class="text-xs font-black text-sky-300">${state.pvp.status}</span>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div class="p-4 rounded-xl bg-slate-800 space-y-2.5">
-            <div class="font-black text-emerald-300">방 만들기 (호스트 · 500 코인)</div>
-            <div class="flex gap-1.5">
-              <input id="pvpHostCode" value="${code}" maxlength="6" class="flex-1 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm font-mono" />
-              <button onclick="copyPvpRoomCode()" class="px-3 py-2 rounded-lg bg-slate-700 text-xs font-bold">복사</button>
-            </div>
-            <button onclick="createPvpRoomWithFee(document.getElementById('pvpHostCode').value)" ${!canCreate ? 'disabled' : ''} class="btn-game w-full py-2.5 rounded-xl font-black text-sm ${canCreate ? 'bg-emerald-500 text-slate-950' : 'bg-slate-700 text-slate-400'}">${hasInfiniteCoins() ? '방 생성 (무료 ∞)' : (canCreate ? '500 코인으로 방 생성' : '코인 부족 (500 필요)')}</button>
+        <div class="p-4 rounded-xl bg-slate-800 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs text-slate-300 font-bold">1. 방 만들기 (비용: <strong class="text-amber-300">${feeLabel}</strong> · 친구에게 공유할 4~6자리 번호)</span>
+            <button onclick="document.getElementById('pvpHostCode').value = generateRoomCode()" class="text-xs text-sky-300 font-bold underline">새 번호</button>
           </div>
-          <div class="p-4 rounded-xl bg-slate-800 space-y-2.5">
-            <div class="font-black text-sky-300">방 참가하기 (게스트 · 무료)</div>
-            <input id="pvpJoinCode" maxlength="6" placeholder="친구 방 번호 6자리" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm font-mono" />
-            <button onclick="initPeerWithRoom(document.getElementById('pvpJoinCode').value, 'guest')" class="btn-game w-full py-2.5 rounded-xl bg-sky-500 text-slate-950 font-black text-sm">참가 및 대결 시작</button>
+          <div class="flex flex-wrap gap-2">
+            <input id="pvpHostCode" value="${code}" maxlength="6" class="flex-1 min-w-[140px] px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xl font-black text-sky-400 tracking-widest" />
+            <button onclick="copyPvpRoomCode()" class="btn-game px-3 py-2 rounded-xl bg-slate-700 text-white font-bold text-xs">복사</button>
+            <button onclick="createPvpRoomWithFee(document.getElementById('pvpHostCode').value)" class="btn-game px-4 py-2 rounded-xl bg-sky-500 text-slate-950 font-black text-sm">방 생성 &amp; 대기 (${feeLabel})</button>
+          </div>
+        </div>
+        <div class="p-4 rounded-xl bg-slate-800 space-y-2">
+          <div class="text-xs text-slate-300 font-bold">2. 친구 방 들어가기</div>
+          <div class="flex gap-2">
+            <input id="pvpJoinCode" maxlength="6" class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-lg font-black tracking-widest" placeholder="4~6자리 방 번호 입력" />
+            <button onclick="joinPvpRoom()" class="btn-game px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-black text-sm">방 입장</button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-900/80 border border-slate-700">
+          <span class="text-xs text-slate-400">내 파티(${state.user.party.length}마리)로 대결 · 혼자 연습할 땐 로컬 대전</span>
+          <div class="flex gap-2">
+            ${hasActivePeer ? `<button onclick="cleanupPvpConnection(false); renderPvpModal();" class="btn-game px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold text-xs">대기 취소</button>` : ''}
+            <button onclick="closeModal(); startTrainerBattle(false);" class="btn-game px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs">로컬 연습 대전</button>
           </div>
         </div>
       `;
     }
+    function joinPvpRoom() {
+      const v = document.getElementById('pvpJoinCode').value.replace(/\D/g, '').trim();
+      if (v.length < 4) { showToast('4~6자리 번호를 입력하세요.'); return; }
+      initPeerWithRoom(v, 'guest', 0);
+    }
 
-    window.addEventListener('keydown', (e) => {
-      if (!state.user || state.view !== 'world') return;
-      if (!document.getElementById('modalBackdrop').classList.contains('hidden')) return;
-      const k = e.key.toLowerCase();
-      if (k === 'arrowup' || k === 'w') { e.preventDefault(); movePlayer(0, -1); }
-      else if (k === 'arrowdown' || k === 's') { e.preventDefault(); movePlayer(0, 1); }
-      else if (k === 'arrowleft' || k === 'a') { e.preventDefault(); movePlayer(-1, 0); }
-      else if (k === 'arrowright' || k === 'd') { e.preventDefault(); movePlayer(1, 0); }
+    window.addEventListener('keydown', e => {
+      if (state.view !== 'world') return;
+      if (e.key === 'ArrowUp' || e.key === 'w') movePlayer(0, -1);
+      else if (e.key === 'ArrowDown' || e.key === 's') movePlayer(0, 1);
+      else if (e.key === 'ArrowLeft' || e.key === 'a') movePlayer(-1, 0);
+      else if (e.key === 'ArrowRight' || e.key === 'd') movePlayer(1, 0);
       else if (e.key === ' ') { e.preventDefault(); interactNearby(); }
     });
 
-    initAppAuth();
+    window.addEventListener('error', (e) => {
+      console.error('[PixelPetRPG Error]', e.error || e.message);
+      if (state.user) showToast('일시적인 오류가 발생했습니다. 콘솔을 확인해 주세요.');
+    });
+    window.addEventListener('unhandledrejection', (e) => {
+      console.error('[PixelPetRPG Promise]', e.reason);
+    });
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initAppAuth);
+    } else {
+      initAppAuth();
+    }
   </script>
 </body>
 </html>
