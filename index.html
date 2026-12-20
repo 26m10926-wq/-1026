@@ -504,7 +504,8 @@
         peer: null, conn: null, status: '대기 중',
         friendId: '', friendNick: '', friendParty: [],
         mySelectedIdx: null, oppSelectedIdx: null,
-        myConfirmed: false, oppConfirmed: false
+        myConfirmed: false, oppConfirmed: false,
+        requestTimer: null
       }
     };
 
@@ -865,7 +866,25 @@
       };
     }
 
+    function clearTradeRequestTimer() {
+      if (state.trade.requestTimer) {
+        clearTimeout(state.trade.requestTimer);
+        state.trade.requestTimer = null;
+      }
+    }
+
+    function failTradeRequest(detailMsg = '요청을 실패했습니다.') {
+      clearTradeRequestTimer();
+      try { if (state.trade.conn && !state.trade.conn.open) state.trade.conn.close(); } catch {}
+      if (state.trade.conn && !state.trade.conn.open) state.trade.conn = null;
+      state.trade.status = detailMsg;
+      const st = document.getElementById('tradeStatusText');
+      if (st) st.textContent = detailMsg;
+      showToast(detailMsg);
+    }
+
     function cleanupTradePeer(destroyPeer = false) {
+      clearTradeRequestTimer();
       try { if (state.trade.conn) state.trade.conn.close(); } catch {}
       state.trade.conn = null;
       state.trade.mySelectedIdx = null;
@@ -897,14 +916,12 @@
         });
         peer.on('connection', (conn) => bindTradeConnection(conn, true));
         peer.on('error', (err) => {
-          if (err && err.type === 'peer-unavailable') {
-            showToast('상대방이 오프라인이거나 아이디가 올바르지 않습니다.');
-            const st = document.getElementById('tradeStatusText');
-            if (st) st.textContent = '상대방을 찾을 수 없습니다. (접속 여부/아이디 확인)';
-          }
+          console.warn('[Trade Peer Error]', err);
+          failTradeRequest('요청을 실패했습니다.');
         });
       } catch (e) {
         console.warn('Trade peer init failed', e);
+        failTradeRequest('요청을 실패했습니다.');
       }
     }
 
@@ -912,12 +929,20 @@
       state.trade.conn = conn;
       conn.on('open', () => {
         if (!isReceiver) {
+          clearTradeRequestTimer();
           conn.send({ type: 'trade_request', fromId: state.user.id, fromNick: state.user.nick });
+          const sentMsg = `${state.trade.friendId}님에게 교환 요청을 보냈습니다. 수락 대기 중...`;
+          state.trade.status = sentMsg;
           const st = document.getElementById('tradeStatusText');
-          if (st) st.textContent = `${state.trade.friendId}님에게 교환 요청을 보냈습니다. 수락 대기 중...`;
+          if (st) st.textContent = sentMsg;
+          showToast(`${state.trade.friendId}님에게 교환 요청을 보냈습니다!`);
         }
       });
       conn.on('data', (msg) => handleTradeMessage(msg));
+      conn.on('error', (err) => {
+        console.warn('[Trade Conn Error]', err);
+        failTradeRequest('요청을 실패했습니다.');
+      });
       conn.on('close', () => { if (state.trade.conn === conn) cleanupTradePeer(false); });
     }
 
@@ -949,19 +974,63 @@
       const targetId = (input ? input.value : '').trim().toLowerCase();
       if (!targetId) { showToast('친구 아이디를 입력하세요.'); return; }
       if (targetId === state.user.id) { showToast('자기 자신에게는 교환을 요청할 수 없습니다.'); return; }
-      if (typeof Peer === 'undefined') { showToast('P2P 라이브러리가 로드되지 않았습니다.'); return; }
-      initTradePeer();
-      if (!state.trade.peer) { showToast('교환 서버에 연결 중입니다. 잠시 후 다시 시도하세요.'); return; }
+      const sanitizedTargetId = targetId.replace(/[^a-z0-9_-]/g, '');
+      if (!sanitizedTargetId) {
+        failTradeRequest('요청을 실패했습니다. (영문/숫자 아이디 확인)');
+        return;
+      }
+      if (typeof Peer === 'undefined') {
+        failTradeRequest('요청을 실패했습니다.');
+        return;
+      }
+
+      const sendingMsg = `${targetId}님에게 교환 요청을 보내는 중...`;
+      state.trade.status = sendingMsg;
+      const st = document.getElementById('tradeStatusText');
+      if (st) st.textContent = sendingMsg;
+      showToast('교환 요청을 보내는 중...');
+
+      clearTradeRequestTimer();
       state.trade.friendId = targetId;
       state.trade.mySelectedIdx = null;
       state.trade.oppSelectedIdx = null;
       state.trade.myConfirmed = false;
       state.trade.oppConfirmed = false;
-      const targetPeerId = `petrpg-trade-${targetId.replace(/[^a-z0-9_-]/g, '')}`;
-      const conn = state.trade.peer.connect(targetPeerId, { reliable: true });
-      bindTradeConnection(conn, false);
-      const st = document.getElementById('tradeStatusText');
-      if (st) st.textContent = `${targetId}님에게 연결 중...`;
+
+      const startConnect = () => {
+        if (!state.trade.peer || state.trade.peer.destroyed) {
+          failTradeRequest('요청을 실패했습니다.');
+          return;
+        }
+        try {
+          const targetPeerId = `petrpg-trade-${sanitizedTargetId}`;
+          const conn = state.trade.peer.connect(targetPeerId, { reliable: true });
+          bindTradeConnection(conn, false);
+        } catch (err) {
+          console.warn('[sendTradeRequest connect]', err);
+          failTradeRequest('요청을 실패했습니다.');
+        }
+      };
+
+      state.trade.requestTimer = setTimeout(() => {
+        if (!state.trade.conn || !state.trade.conn.open) {
+          failTradeRequest('요청을 실패했습니다.');
+        }
+      }, 8000);
+
+      initTradePeer();
+      if (!state.trade.peer || state.trade.peer.destroyed) {
+        failTradeRequest('요청을 실패했습니다.');
+        return;
+      }
+
+      if (state.trade.peer.open) {
+        startConnect();
+      } else {
+        state.trade.peer.once('open', () => {
+          if (state.trade.requestTimer) startConnect();
+        });
+      }
     }
 
     function handleTradeMessage(msg) {
@@ -987,6 +1056,7 @@
         cleanupTradePeer(false); closeModal(); return;
       }
       if (msg.type === 'trade_accept') {
+        clearTradeRequestTimer();
         state.trade.friendNick = msg.nick || state.trade.friendId;
         state.trade.friendParty = (msg.party || []).filter(Boolean);
         state.trade.mySelectedIdx = null; state.trade.oppSelectedIdx = null;
@@ -998,9 +1068,11 @@
             party: state.user.party.map((p, i) => sanitizeTradePet(p, i))
           });
         }
+        showToast(`${state.trade.friendNick}님이 교환을 수락했습니다!`);
         renderLiveTradeModal(); return;
       }
       if (msg.type === 'trade_sync_party') {
+        clearTradeRequestTimer();
         state.trade.friendNick = msg.nick || state.trade.friendId;
         state.trade.friendParty = (msg.party || []).filter(Boolean);
         renderLiveTradeModal(); return;
@@ -1023,7 +1095,12 @@
     }
 
     function acceptTradeRequest() {
-      if (!state.trade.conn || !state.trade.conn.open) { showToast('연결이 끊어졌습니다.'); closeModal(); return; }
+      if (!state.trade.conn || !state.trade.conn.open) {
+        showToast('요청을 실패했습니다.');
+        closeModal();
+        return;
+      }
+      clearTradeRequestTimer();
       state.trade.mySelectedIdx = null; state.trade.oppSelectedIdx = null;
       state.trade.myConfirmed = false; state.trade.oppConfirmed = false;
       state.trade.conn.send({
