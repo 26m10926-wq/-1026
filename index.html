@@ -2859,22 +2859,121 @@
       renderBattleSprites();
     }
 
+    const VENDING_HEAL_COSTS = {
+      '기본': 30,
+      '희귀': 50,
+      '초희귀': 70,
+      '신화': 100,
+      '플레티넘': 150,
+      '전설': 300,
+      '신등급': 500,
+      '창조등급': 1000
+    };
+
+    function getPetHealCost(pet) {
+      if (!pet) return 30;
+      const r = pet.rarity || '기본';
+      return VENDING_HEAL_COSTS[r] !== undefined ? VENDING_HEAL_COSTS[r] : 30;
+    }
+
     function openVendingMachineModal() {
       const u = state.user;
-      openModal('vending', '🥤 마을 자판기', `
-        <div class="pixel-hud-card p-4 space-y-3">
-          <div class="text-sm text-slate-200 font-bold">${hasInfiniteCoins(u) ? '무한코인 보유 중! 무료로' : '코인 60개로'} 내 파티의 모든 펫 HP를 100% 회복합니다.</div>
-          <button onclick="useVendingMachine()" class="btn-game w-full py-3 rounded-xl bg-emerald-500 text-slate-950 font-black">${hasInfiniteCoins(u) ? '∞ 무료로' : '60 코인으로'} 모두 회복하기</button>
+      if (!u || !Array.isArray(u.party) || !u.party.length) {
+        openModal('vending', '🥤 마을 자판기', `
+          <div class="pixel-hud-card p-4 text-center text-sm text-slate-300">보유한 펫이 없습니다.</div>
+        `);
+        return;
+      }
+
+      const injuredPets = u.party.filter(p => (Number(p.hp) || 0) < (Number(p.maxHp) || 1));
+      const totalHealCost = injuredPets.reduce((sum, p) => sum + getPetHealCost(p), 0);
+      const isInf = hasInfiniteCoins(u);
+      const allFull = injuredPets.length === 0;
+
+      const allHealBtnHtml = allFull
+        ? `<button disabled class="w-full py-3 rounded-xl bg-slate-700 text-slate-400 font-black text-sm cursor-not-allowed">모든 펫이 완충 상태입니다</button>`
+        : `<button onclick="healAllInjuredPets()" class="btn-game w-full py-3 rounded-xl bg-emerald-500 text-slate-950 font-black text-sm">
+            전체 한 번에 치료 (${injuredPets.length}마리 · ${isInf ? '무료 (∞)' : totalHealCost.toLocaleString() + ' 코인'})
+          </button>`;
+
+      const rowsHtml = u.party.map((p, idx) => {
+        const curHp = Math.max(0, Number(p.hp) || 0);
+        const maxHp = Math.max(1, Number(p.maxHp) || 1);
+        const isFull = curHp >= maxHp;
+        const cost = getPetHealCost(p);
+        const rarityColor = RARITY_COLOR[p.rarity] || '#94a3b8';
+        return `
+          <div class="p-3 rounded-xl bg-slate-800 border ${isFull ? 'border-slate-700/70 opacity-80' : 'border-emerald-500/40'} flex flex-wrap items-center justify-between gap-2">
+            <div class="space-y-0.5 min-w-0">
+              <div class="font-black text-sm text-white truncate">
+                ${p.mega ? '⚡' : ''}${p.name} <span class="text-emerald-300 text-xs">Lv.${p.level}</span>
+                <span class="text-[11px] ml-1.5 font-bold" style="color:${rarityColor}">${p.rarity}</span>
+              </div>
+              <div class="text-xs text-slate-400">
+                HP <span class="${isFull ? 'text-emerald-300' : 'text-rose-300'} font-bold">${curHp}/${maxHp}</span>
+                · 치료 비용: <span class="text-amber-300 font-bold">${isInf ? '무료 (∞)' : cost.toLocaleString() + ' 코인'}</span>
+              </div>
+            </div>
+            <button onclick="healSinglePet(${idx})" ${isFull ? 'disabled' : ''} class="btn-game px-3.5 py-2 rounded-xl text-xs font-black shrink-0 ${isFull ? 'bg-slate-700 text-slate-400 cursor-not-allowed' : 'bg-amber-400 text-slate-950'}">
+              ${isFull ? '완충됨' : (isInf ? '무료 치료' : cost.toLocaleString() + ' 코인 치료')}
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      openModal('vending', `🥤 마을 자판기 (보유 코인: ${formatCoins(u)})`, `
+        <div class="pixel-hud-card p-3 space-y-2.5">
+          <div class="text-xs text-slate-300">
+            등급별 치료 비용 · 기본 30 / 희귀 50 / 초희귀 70 / 신화 100 / 플레티넘 150 / 전설 300 / 신등급 500 / 창조등급 1,000 코인
+          </div>
+          ${allHealBtnHtml}
         </div>
+        <div class="space-y-2 max-h-72 overflow-y-auto pr-1">${rowsHtml}</div>
       `);
     }
 
-    function useVendingMachine() {
+    function healSinglePet(idx) {
       const u = state.user;
-      if (!spendCoins(60, u)) { showToast('코인이 부족합니다. (60 코인 필요)'); return; }
-      u.party.forEach(p => { p.hp = p.maxHp; });
-      saveUser(); syncHud(); closeModal(); playSfx('heal');
-      showToast('내 파티 전체가 회복되었습니다.');
+      if (!u || !u.party || !u.party[idx]) return;
+      const pet = u.party[idx];
+      const maxHp = Math.max(1, Number(pet.maxHp) || 1);
+      if ((Number(pet.hp) || 0) >= maxHp) {
+        showToast(`${pet.name}은(는) 이미 완충 상태입니다.`);
+        return;
+      }
+      const cost = getPetHealCost(pet);
+      if (!spendCoins(cost, u)) {
+        showToast(`코인이 부족합니다. (${cost.toLocaleString()} 코인 필요)`);
+        return;
+      }
+      pet.hp = maxHp;
+      saveUser(); syncHud(); playSfx('heal');
+      showToast(`${pet.name}의 HP가 100% 회복되었습니다.`);
+      openVendingMachineModal();
+    }
+
+    function healAllInjuredPets() {
+      const u = state.user;
+      if (!u || !Array.isArray(u.party)) return;
+      const injured = u.party.filter(p => (Number(p.hp) || 0) < (Number(p.maxHp) || 1));
+      if (!injured.length) {
+        showToast('모든 펫이 완충 상태입니다.');
+        openVendingMachineModal();
+        return;
+      }
+      const totalCost = injured.reduce((sum, p) => sum + getPetHealCost(p), 0);
+      if (!spendCoins(totalCost, u)) {
+        showToast(`코인이 부족합니다. (총 ${totalCost.toLocaleString()} 코인 필요)`);
+        return;
+      }
+      injured.forEach(p => { p.hp = Math.max(1, Number(p.maxHp) || 1); });
+      saveUser(); syncHud(); playSfx('heal');
+      showToast(`${injured.length}마리의 펫을 치료했습니다! (${hasInfiniteCoins(u) ? '무료 ∞' : '-' + totalCost.toLocaleString() + ' 코인'})`);
+      openVendingMachineModal();
+    }
+
+    function useVendingMachine() {
+      healAllInjuredPets();
     }
 
     function openSwitchPetModal() {
