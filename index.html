@@ -2721,27 +2721,26 @@
             log += ` · 승리! +${reward} 코인 (남은 HP 유지)`;
           } else if (b.isBoss && !b.isExclusiveBoss) {
             const curClass = state.user.classLevel;
-            if (curClass < MAX_CLASS) {
-              const nextClass = curClass + 1;
-              if (!state.user.unlockedClasses.includes(nextClass)) {
-                state.user.unlockedClasses.push(nextClass);
-                state.user.unlockedClasses.sort((a, b2) => a - b2);
+            if (!b.pendingClassAdvance && !b.pendingClass50Clear) {
+              if (curClass < MAX_CLASS) {
+                b.pendingClassAdvance = curClass + 1;
+              } else {
+                b.pendingClass50Clear = true;
               }
-              state.user.classLevel = nextClass;
-              state.defeatedSoldiers = {};
-              log += ` · ${curClass}반 승리! ${nextClass}반 해금 & 이동! +${reward} 코인 (남은 HP 유지)`;
-              saveUser(); syncHud(); setBattleLog(log); renderBattleSprites();
-              setTimeout(() => {
-                state.battle = null; state.view = 'world';
-                document.getElementById('battleView').classList.add('hidden');
-                document.getElementById('worldView').classList.remove('hidden');
-                loadMap('village', 3, 7, nextClass);
-              }, 950);
-              return;
-            } else {
-              state.user.class50Cleared = true;
-              log += ` · 👑 50반 대황제 격파! 이벤트 상자에서 신등급 1종을 선택하세요! +${reward} 코인 (남은 HP 유지)`;
             }
+            if (b.pendingClassAdvance) {
+              log += ` · ${curClass}반 승리! 대결 화면에서 나오면 ${b.pendingClassAdvance}반으로 이동합니다! +${reward} 코인 (남은 HP 유지)`;
+            } else {
+              log += ` · 👑 50반 대황제 격파! 대결 화면에서 나온 뒤 이벤트 상자에서 신등급 1종을 선택하세요! +${reward} 코인 (남은 HP 유지)`;
+            }
+            saveUser(); syncHud(); setBattleLog(log); renderBattleSprites();
+            if (!b.autoExitTimer) {
+              b.autoExitTimer = setTimeout(() => {
+                b.autoExitTimer = null;
+                if (state.battle === b) endBattleToWorld();
+              }, 950);
+            }
+            return;
           } else {
             log += ` · 승리! +${reward} 코인 (남은 HP 유지)`;
           }
@@ -3371,15 +3370,43 @@
     }
 
     function endBattleToWorld() {
-      const wasPvp = state.battle && state.battle.mode === 'pvp';
-      if (wasPvp && state.battle && Array.isArray(state.battle.myPvpParty)) syncPvpHpToUserParty(state.battle.myPvpParty);
+      const b = state.battle;
+      const wasPvp = b && b.mode === 'pvp';
+      const nextClass = b && b.pendingClassAdvance ? b.pendingClassAdvance : null;
+      const cleared50 = Boolean(b && b.pendingClass50Clear);
+      if (b && b.autoExitTimer) {
+        clearTimeout(b.autoExitTimer);
+        b.autoExitTimer = null;
+      }
+      if (wasPvp && b && Array.isArray(b.myPvpParty)) syncPvpHpToUserParty(b.myPvpParty);
       if (wasPvp && state.pvp.conn && state.pvp.conn.open) { try { state.pvp.conn.send({ type: 'forfeit' }); } catch {} }
       if (wasPvp) cleanupPvpConnection(false);
-      saveUser();
+
       state.battle = null; state.view = 'world';
       setBattleButtonsLocked(false);
       document.getElementById('battleView').classList.add('hidden');
       document.getElementById('worldView').classList.remove('hidden');
+
+      if (cleared50) {
+        state.user.class50Cleared = true;
+        saveUser(); syncHud(); startWorldAnimLoop(); drawMap();
+        if (state.mapKey === 'village') startWildEncounterTimer();
+        return;
+      }
+      if (nextClass !== null) {
+        if (!state.user.unlockedClasses.includes(nextClass)) {
+          state.user.unlockedClasses.push(nextClass);
+          state.user.unlockedClasses.sort((a, b2) => a - b2);
+        }
+        state.user.classLevel = nextClass;
+        state.defeatedSoldiers = {};
+        saveUser();
+        loadMap('village', 3, 7, nextClass);
+        showToast(`${nextClass}반 해금 & 이동!`);
+        return;
+      }
+
+      saveUser();
       syncHud(); startWorldAnimLoop(); drawMap();
       if (state.mapKey === 'village') startWildEncounterTimer();
     }
